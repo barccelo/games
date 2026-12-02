@@ -335,3 +335,26 @@
     height:clamp(40px,8vw,57px);
   }
 }
+
+.game-info-toggle{width:42px;height:42px;min-height:42px;flex:0 0 42px;display:inline-grid;place-items:center;padding:0;border:1px solid #344356;border-radius:12px;background:#202b39;color:#d9e4ee;cursor:pointer}
+.game-info-toggle:hover,.game-info-toggle:focus-visible{background:#304458;color:#b8ff9a}
+.game-info-toggle:focus-visible{outline:2px solid #a7ff89;outline-offset:2px}
+.game-info-toggle svg{width:21px;height:21px;display:block}
+.game-rules-dialog{border:1px solid #354355;border-radius:20px;background:#171f2b;color:#edf2f8;padding:0;width:min(560px,calc(100vw - 28px));max-width:560px;max-height:min(82dvh,750px);box-shadow:0 24px 80px #0009;overflow:auto;overscroll-behavior:contain}
+.game-rules-dialog::backdrop{background:rgba(2,6,12,.76);backdrop-filter:blur(4px)}
+.game-rules-header{position:sticky;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:21px 23px 15px;background:#171f2b;border-bottom:1px solid #303d50;z-index:1}
+.game-rules-eyebrow{display:block;color:#a7ff89;font-size:11px;font-weight:750;letter-spacing:1.3px;text-transform:uppercase;margin-bottom:6px}
+.game-rules-header h2{margin:0;font-size:clamp(21px,5vw,27px);line-height:1.18}
+.game-rules-close{width:39px;height:39px;min-height:39px;flex:0 0 39px;display:grid;place-items:center;padding:0;border:1px solid #354355;border-radius:11px;background:#273344;color:#e3edf6}
+.game-rules-body{padding:10px 24px 24px}
+.game-rules-body h3{font-size:13px;font-weight:760;color:#b5ff9b;margin:19px 0 8px;letter-spacing:.1px}
+.game-rules-body p{margin:0;font-size:14px;line-height:1.65;color:#d3dce8}
+.game-rules-body ol{margin:0;padding-left:22px;display:grid;gap:10px}
+.game-rules-body li{font-size:14px;line-height:1.6;color:#e4ebf3;padding-left:3px}
+.game-rules-body li::marker{font-weight:750;color:#a7ff89}
+@media(max-width:500px){
+  .game-info-toggle{width:40px;height:40px;min-height:40px;flex-basis:40px}
+  .game-rules-header{padding:18px 17px 13px}
+  .game-rules-body{padding:8px 18px 23px}
+  .game-rules-dialog{max-height:88dvh}
+}
