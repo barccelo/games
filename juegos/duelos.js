@@ -44,5 +44,6 @@
     document.getElementById("pairStatus").textContent="Combinación preparada.";
     document.querySelector(".duel-custom").open=false;
   });
+  if(window.ScoreCounter)window.ScoreCounter.mount({game:kind,defaults:["Equipo A","Equipo B"]});
   next();
 })();

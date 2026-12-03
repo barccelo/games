@@ -31,3 +31,8 @@ dialog::backdrop{background:#06090ecc;backdrop-filter:blur(4px)}.modal{padding:2
 .card-secondary:hover{background:#263c32}
 @media(hover:none){.game:hover{transform:none}}
 
+
+.score-quick-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border:1px solid #38516d;background:#203044;color:#a7ff89;border-radius:12px;text-decoration:none;font-size:13px;font-weight:800;white-space:nowrap}
+.score-quick-link:hover{background:#2b4160}
+.score-quick-link:focus-visible{outline:2px solid #a7ff89;outline-offset:3px}
+@media(max-width:680px){.score-quick-link{width:100%;margin-bottom:4px}}
