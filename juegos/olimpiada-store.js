@@ -6,6 +6,7 @@
   const itemKey=id=>"games-olympiads:event:"+id;
   const ownerKey=id=>"games-olympiads:owner:"+id;
   const metaKey=id=>"games-olympiads:revision:"+id;
+  const pendingKey=id=>"games-olympiads:pending:"+id;
   const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
   const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
   const copy=value=>JSON.parse(JSON.stringify(value));
@@ -21,6 +22,7 @@
       this.conflict=false;
       this.error="";
       this.saving=0;
+      this.dirty=false;
       this.queue=Promise.resolve();
       this.listeners=new Set();
       this.timer=null;
@@ -38,7 +40,7 @@
       });
     }
     get readonly(){return Boolean(this.event&&remoteId(this.event.id)&&!localStorage.getItem(ownerKey(this.event.id)));}
-    get status(){return this.conflict?"Conflicto de edición":this.busy?"Sincronizando":this.error?this.error:
+    get status(){return this.conflict?"Conflicto de edición":this.busy?"Sincronizando":this.error?this.error:this.dirty?"Pendiente de sincronizar":
       !this.event?"Sin olimpiada":!remoteId(this.event.id)?"Solo en este navegador":this.readonly?"Vista de consulta":"Sincronizada";}
     emit(){for(const callback of this.listeners)callback(this);}
     subscribe(callback){this.listeners.add(callback);return ()=>this.listeners.delete(callback);}
@@ -87,6 +89,7 @@
       this.stop();
       this.id=id;this.event=read(itemKey(id));this.revision=read(metaKey(id),0)||0;
       this.error="";this.conflict=false;this.saving=0;this.queue=Promise.resolve();
+      this.dirty=read(pendingKey(id),false)===true;
       write(ACTIVE,id);
       const hash=location.hash.match(/^#key=([a-f0-9]{64})$/);
       if(hash&&remoteId(id)){
@@ -95,7 +98,10 @@
       }
       this.updateIndex();
       this.emit();
-      if(remoteId(id))await this.refresh(true);
+      if(remoteId(id)){
+        if(this.dirty&&this.event&&!this.readonly)this.enqueue();
+        else await this.refresh(true);
+      }
       this.schedule();
     }
     async publish(){
@@ -127,6 +133,8 @@
     enqueue(){
       if(this.readonly||this.conflict||!remoteId(this.id))return;
       this.saving++;
+      this.dirty=true;
+      write(pendingKey(this.id),true);
       this.busy=true;this.emit();
       this.queue=this.queue.then(async()=>{
         if(this.conflict)return;
@@ -136,17 +144,22 @@
         const response=await this.request("/api/events/"+id,"PUT",{revision:this.revision,data:snapshot},secret);
         this.revision=response.revision;
         write(metaKey(id),this.revision);
+        this.error="";
       }).catch(error=>{
         if(error.status===409){this.conflict=true;this.error="Cambios simultáneos detectados";}
         else this.error="Sin sincronizar · comprueba la conexión";
       }).finally(()=>{
         this.saving=Math.max(0,this.saving-1);
         this.busy=this.saving>0;
+        if(!this.busy&&!this.error&&!this.conflict){
+          this.dirty=false;
+          write(pendingKey(this.id),false);
+        }
         this.emit();
       });
     }
     async refresh(force=false){
-      if(!remoteId(this.id)||this.saving||this.conflict)return;
+      if(!remoteId(this.id)||this.saving||this.conflict||this.dirty)return;
       if(!force&&document.hidden)return;
       if(!force&&document.activeElement?.closest?.("form"))return;
       const id=this.id;
@@ -170,12 +183,16 @@
     schedule(){
       this.stop();
       if(!this.event||!remoteId(this.event.id)||this.event.status==="closed"||document.hidden)return;
-      this.timer=setInterval(()=>this.refresh(),12000);
+      this.timer=setInterval(()=>{
+        if(this.dirty&&!this.saving&&!this.conflict&&!this.readonly)this.enqueue();
+        else this.refresh();
+      },12000);
     }
     stop(){if(this.timer){clearInterval(this.timer);this.timer=null;}}
     async reloadRemote(){
       if(!remoteId(this.id))return;
       this.conflict=false;this.revision=0;this.saving=0;this.queue=Promise.resolve();
+      this.dirty=false;write(pendingKey(this.id),false);
       await this.refresh(true);
       this.schedule();this.emit();
     }
@@ -188,7 +205,7 @@
         scoring:{...Core.scoring(),...(raw.scoring||{})},
         matches:raw.matches.slice(0,1000),competitors:raw.competitors.slice(0,120),updatedAt:fresh.createdAt};
       ev.history.unshift({id:Core.uid(),at:fresh.createdAt,action:"import",detail:"Copia importada",author:"Anfitrión"});
-      this.event=ev;this.id=ev.id;this.revision=0;this.conflict=false;this.error="";
+      this.event=ev;this.id=ev.id;this.revision=0;this.conflict=false;this.error="";this.dirty=false;
       this.local();
       await this.publish();
       return ev;
