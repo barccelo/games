@@ -131,6 +131,7 @@
       if(!document.getElementById(id)?.hidden)original.hidden=true;
     }
     function setEnabled(value){
+      if(!value&&enabled)commit();
       enabled=value;
       row.input.checked=value;
       original.hidden=value;
