@@ -43,3 +43,9 @@ El contenido manual se prepara dentro de cada juego. Los generadores remotos son
 - Revisión visual y pruebas de interacción en móviles reales.
 
 Las tarjetas del catálogo se abren al tocarlas. Las pantallas de juego ofrecen un acceso de configuración para el contenido y las opciones aplicables; Contacto dispone de un modo de presentación horizontal a pantalla completa.
+
+## Marcadores y olimpiada
+
+El [marcador independiente](https://barccelo.github.io/games/juegos/marcador.html) permite añadir equipos o personas, cambiar nombres y gestionar los puntos. Charadas y Papelito integran el mismo contador y lo actualizan con sus aciertos. Los juegos que lo necesitan pueden abrir el contador desde la cabecera. Los datos se guardan en este navegador; no se sincronizan entre dispositivos.
+
+La futura clasificación multijuego está definida en [OLIMPIADA.md](OLIMPIADA.md). No está implementada todavía.
