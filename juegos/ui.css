@@ -400,3 +400,11 @@
 .sc-reset-all{background:transparent;color:#eab0bc;font-size:13px;padding:8px 12px}
 .sc-reset-all:hover{background:#483039}
 @media(max-width:600px){.sc-grid{grid-template-columns:1fr}.sc-dialog-body{padding:14px}.sc-dialog-head{padding:16px}.sc-add-form{grid-template-columns:1fr}.sc-change{width:55px;height:55px;min-height:55px;flex-basis:55px}}
+
+.sc-cl-card{text-align:initial;background:#11151b;border-color:#303846}
+.sc-cl-card.active{border-color:var(--sc-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--sc-accent) 15%,transparent)}
+.sc-cl-card .sc-head{justify-content:center;position:relative}
+.sc-cl-card .sc-dot{position:absolute;left:2px}
+.sc-cl-card .name{display:block;color:#bbc6d3;font-size:14px;max-width:85%;overflow-wrap:anywhere}
+.sc-cl-card .sc-value{font-size:clamp(43px,8vw,65px);line-height:1.15;display:block}
+.sc-cl-card .sc-number-row{gap:clamp(7px,2vw,17px)}
