@@ -248,6 +248,9 @@
       if(next)next.focus();else event.target.blur();
     });
     sync();
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden&&active)for(const input of fields())hide(input);
+    });
     if(spec.multiple){
       observer=new MutationObserver(()=>sync());
       observer.observe(parent,{childList:true,subtree:true});

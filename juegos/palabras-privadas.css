@@ -43,3 +43,8 @@
  .pw-eye,.pw-remove{width:34px;min-width:34px}
 }
 @media(prefers-reduced-motion:reduce){.pw-track,.pw-track::before{transition:none}}
+
+.pw-toggle{position:relative}
+.pw-eye,.pw-remove{flex-basis:40px;width:40px;min-width:40px;height:40px;min-height:40px}
+.pw-item{min-height:48px}
+@media(max-width:480px){.pw-eye,.pw-remove{width:38px;min-width:38px;flex-basis:38px;height:40px;min-height:40px}}

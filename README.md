@@ -53,3 +53,11 @@ La gestión completa de olimpiadas, clasificación y sincronización compartida 
 ## Cloudflare · Olimpiada
 
 El Worker `games-olimpiada` usa la base de datos D1 `games-olympiads`. Su código se conserva en `olimpiada-worker/worker.js`. Los enlaces de consulta son públicos para quien conozca el ID; el enlace privado de edición concede control total y no debe publicarse. Las partidas se confirman antes de afectar la clasificación.
+
+## Aportes privados de palabras
+
+En Papelito, Charadas Pro Max, Adivina la canción, Palabra prohibida, Antifaz, Dobles y triples y Stop rodado hay un interruptor **Ocultar aportes al escribir** en el formulario de contenido propio. Está desactivado por defecto. Cuando se activa, cada pulsación de Enter guarda la entrada, la sustituye visualmente por puntos y deja el campo vacío para la siguiente persona. Cada aportación dispone de un ojo que la revela durante 3 segundos y un botón para retirarla. Las entradas siguen llegando a los controles habituales de «Jugar» o «Usar mis palabras», y se guardan como borrador local al añadirlas.
+
+En Alphabetics, el preparador de Pasapalabras y La clave es existe el interruptor equivalente para sus campos individuales: el contenido se oculta al perder el foco o avanzar con Enter y puede verse temporalmente mediante el ojo.
+
+Este modo proporciona **ocultación visual**, no cifrado: los valores existen en el navegador para que el juego pueda utilizarlos. Contacto conserva su propia entrada secreta, ya protegida con campo de contraseña y ojo.
