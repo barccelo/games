@@ -32,6 +32,20 @@
       button.insertAdjacentHTML("afterbegin",check);
     }
   });
+  const matchParams=new URLSearchParams(location.search);
+  if(matchParams.has("olimpiada")&&matchParams.has("partida")){
+    const link=document.createElement("a");
+    const isScore=["charadas","papelito","clave","cancion","prohibida","antifaz","dobles","stop","letras","numeros"].includes(location.pathname.split("/").pop()?.replace(".html",""));
+    const target=new URL("./olimpiada.html",location.href);
+    target.searchParams.set("id",matchParams.get("olimpiada"));
+    target.searchParams.set("partida",matchParams.get("partida"));
+    if(isScore)target.searchParams.set("import",location.pathname.split("/").pop().replace(".html",""));
+    link.href=target.href;
+    link.className="olymp-return";
+    link.textContent="Partida de Olimpiada · Volver a registrar resultado";
+    const top=document.querySelector("main .top");
+    if(top)top.insertAdjacentElement("afterend",link);
+  }
   const reload = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 3v5h5"/></svg>';
   document.querySelectorAll('[data-icon="rotate-ccw"]').forEach(el=>el.innerHTML=reload);
 

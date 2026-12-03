@@ -13,13 +13,35 @@
   const announce = (id,text) => { $(id).textContent=text; };
   const name = (input,fallback) => $(input).value.trim()||fallback;
   if(document.body.dataset.game === "clave") {
+    const params=new URLSearchParams(location.search);
+    const matchId=params.get("partida");
+    const olympiadId=params.get("olimpiada");
+    const scopedKey=matchId?"clave:match:"+matchId:"clave";
     const initial={scores:[0,0],turn:0,round:1,points:6,moon:false,rivalMoon:false,names:["Equipo A","Equipo B"]};
-    let st=get("clave",initial);
+    let st=get(scopedKey,initial);
+    if(matchId&&olympiadId&&!get(scopedKey,null)){
+      try{
+        const olympiad=JSON.parse(localStorage.getItem("games-olympiads:event:"+olympiadId)||"null");
+        const match=olympiad?.matches.find(x=>x.id===matchId);
+        if(match?.gameId==="clave"&&match.competitorIds.length>=2){
+          const chosen=match.competitorIds.slice(0,2);
+          st={...initial,
+            names:chosen.map(id=>olympiad.competitors.find(x=>x.id===id)?.name||"Equipo"),
+            scores:chosen.map(id=>Number(match.entries.find(x=>x.competitorId===id)?.rawScore)||0)};
+        }
+      }catch{}
+    }
     if(!st||!Array.isArray(st.scores)||st.scores.length!==2) st=initial;
     st={...initial,...st};
     const history=[];
     const snap=()=>{history.push(JSON.stringify(st));if(history.length>50)history.shift();};
-    const persist=()=>set("clave",st);
+    const persist=()=>{
+      set(scopedKey,st);
+      try{
+        const key="games-olimpiada:clave:"+(matchId||"libre");
+        localStorage.setItem(key,JSON.stringify({players:st.names.map((name,i)=>({name,score:st.scores[i]}))}));
+      }catch{}
+    };
     const render=()=> {
       for(let i=0;i<2;i++){
         announce("clName"+i,st.names[i]);announce("clScore"+i,st.scores[i]);
@@ -82,5 +104,6 @@
       $(id).addEventListener("input",()=>{st.names[i]=name(id,"Equipo "+(i?"B":"A"));persist();render()});
     });
     render();
+    persist();
   }
 })();

@@ -408,3 +408,10 @@
 .sc-cl-card .name{display:block;color:#bbc6d3;font-size:14px;max-width:85%;overflow-wrap:anywhere}
 .sc-cl-card .sc-value{font-size:clamp(43px,8vw,65px);line-height:1.15;display:block}
 .sc-cl-card .sc-number-row{gap:clamp(7px,2vw,17px)}
+
+.olymp-return{display:flex;align-items:center;justify-content:center;min-height:36px;margin:12px 0 0;padding:7px 12px;border:1px solid #3a5340;border-radius:11px;background:#1f3025;color:#b8ff9b;text-decoration:none;font-size:12px;font-weight:720;text-align:center}
+.olymp-return:hover{background:#2b4230}
+.sc-dialog-footer{flex-wrap:wrap}
+.sc-dialog-footer #scSendOlympiad{flex:1}
+@media(max-width:500px){.sc-dialog-footer #scSendOlympiad{order:-1;flex:0 0 100%}}
+.oly-form .oly-check{display:flex;align-items:center}
