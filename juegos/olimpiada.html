@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./ui.css?v=21">
 <link rel="stylesheet" href="./olimpiada.css?v=1">
 <script defer src="./olimpiada-core.js?v=1"></script>
-<script defer src="./olimpiada.js?v=1"></script>
+<script defer src="./olimpiada-store.js?v=1"></script><script defer src="./olimpiada.js?v=1"></script>
 <script defer src="./controles.js?v=3"></script>
 </head>
 <body class="olymp-page">
@@ -132,7 +132,7 @@
     <p class="secondary" id="shareNote"></p>
     <label>Enlace para ver la clasificación<input id="viewerLink" readonly></label>
     <button type="button" id="copyViewer" class="alt">Copiar enlace de consulta</button>
-    <div id="editShareSection"><label style="margin-top:17px">Enlace privado para editar<input id="editorLink" readonly></label>
+    <div id="sharePublishSection" hidden><button type="button" id="sharePublish">Publicar para compartir entre dispositivos</button></div><div id="editShareSection"><label style="margin-top:17px">Enlace privado para editar<input id="editorLink" readonly></label>
     <button type="button" id="copyEditor" class="alt">Copiar enlace de edición</button>
     <p class="secondary">Quien tenga el enlace de edición podrá modificar y cerrar partidas. No lo compartas públicamente.</p></div>
   </div>

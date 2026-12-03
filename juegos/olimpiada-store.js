@@ -146,7 +146,7 @@
       });
     }
     async refresh(force=false){
-      if(!this.event||!remoteId(this.id)||this.saving||this.conflict)return;
+      if(!remoteId(this.id)||this.saving||this.conflict)return;
       if(!force&&document.hidden)return;
       if(!force&&document.activeElement?.closest?.("form"))return;
       const id=this.id;
@@ -174,7 +174,7 @@
     }
     stop(){if(this.timer){clearInterval(this.timer);this.timer=null;}}
     async reloadRemote(){
-      if(!this.event||!remoteId(this.id))return;
+      if(!remoteId(this.id))return;
       this.conflict=false;this.revision=0;this.saving=0;this.queue=Promise.resolve();
       await this.refresh(true);
       this.schedule();this.emit();
