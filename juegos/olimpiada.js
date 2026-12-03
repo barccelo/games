@@ -214,7 +214,7 @@
   function importScore(m){
     if(!canEdit())return;
     let snapshot;
-    try{snapshot=JSON.parse(localStorage.getItem("games-score-v1:"+m.gameId)||"null");}catch{}
+    try{snapshot=JSON.parse(localStorage.getItem("games-score-v1:"+m.gameId+":match:"+m.id)||localStorage.getItem("games-score-v1:"+m.gameId)||"null");}catch{}
     if(!snapshot||!Array.isArray(snapshot.players)||!snapshot.players.length){
       notify("No hay marcador de este juego guardado en este navegador.");return;
     }

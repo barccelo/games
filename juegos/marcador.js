@@ -15,14 +15,27 @@
   const uuid=()=>Math.random().toString(36).slice(2,10);
   function mount({game,inlineId,defaults=["Equipo A","Equipo B"],mode="teams",onChange}){
     if(!game)return null;
-    const key="games-score-v1:"+game;
+    const q=new URLSearchParams(location.search);
+    const matchId=q.get("partida")||"";
+    const eventId=q.get("olimpiada")||"";
+    const key="games-score-v1:"+game+(matchId?":match:"+matchId:"");
     const saved=get(key);
+    let linkedCompetitors=null;
+    if(matchId&&eventId){
+      try{
+        const event=JSON.parse(localStorage.getItem("games-olympiads:event:"+eventId)||"null");
+        const match=event?.matches?.find(x=>x.id===matchId);
+        if(match&&match.gameId===game){
+          linkedCompetitors=match.competitorIds.map(id=>event.competitors.find(p=>p.id===id)).filter(Boolean);
+        }
+      }catch{}
+    }
     const fresh=(names,kind)=>({
       version:1,game,mode:kind,active:0,
       players:names.map((name,i)=>({id:uuid(),name,color:palette[i%palette.length],score:0}))
     });
     let state=saved&&Array.isArray(saved.players)&&saved.players.length>0&&saved.players.length<=32
-      ?saved:fresh(defaults,mode);
+      ?saved:fresh(linkedCompetitors?.length?linkedCompetitors.map(p=>p.name):defaults,linkedCompetitors?.some(p=>p.type==="team")?"teams":mode);
     if(!saved&&game==="charadas"){
       try{
         const old=JSON.parse(sessionStorage.getItem("games-charadas")||"null");
@@ -40,7 +53,6 @@
     const box=document.getElementById(inlineId||"gameScoreboard");
     const toolbar=document.querySelector(".top-right");
     let modal;
-    const buttons=[];
     const snapshot=()=>JSON.parse(JSON.stringify(state));
     const active=()=>state.players[state.active]||state.players[0];
     const persist=()=>put(key,state);
@@ -124,7 +136,7 @@
             <input id="scNewName" maxlength="36" autocomplete="off" aria-label="Nombre nuevo">
             <button type="submit" id="scAddLabel" class="alt">Añadir equipo</button>
           </form>
-          <div class="sc-dialog-footer"><button type="button" id="scResetAll" class="sc-reset-all">Reiniciar puntos</button><button type="button" id="scDone">Listo</button></div>
+          <div class="sc-dialog-footer"><button type="button" id="scResetAll" class="sc-reset-all">Reiniciar puntos</button><button type="button" id="scSendOlympiad" class="alt">Registrar en Olimpiada</button><button type="button" id="scDone">Listo</button></div>
         </div>`;
       document.body.append(dialog);modal=dialog;
       open.addEventListener("click",()=>{draw();modal.showModal()});
@@ -151,8 +163,15 @@
         dialog.querySelector("#scNewName").value="";
         dialog.querySelector("#scNewName").focus();
       });
-      dialog.querySelector("#scResetAll").addEventListener("click",reset);
-      buttons.push(open);
+      dialog.querySelector("#scResetAll").addEventListener("click",()=>reset());
+      dialog.querySelector("#scSendOlympiad").addEventListener("click",()=>{
+        const url=new URL("./olimpiada.html",location.href);
+        const destination=eventId||(()=>{try{return JSON.parse(localStorage.getItem("games-olympiads:active:v1"))}catch{return""}})();
+        if(destination)url.searchParams.set("id",destination);
+        if(matchId)url.searchParams.set("partida",matchId);
+        url.searchParams.set("import",game);
+        window.location.assign(url.href);
+      });
     }
     function changeMode(mode){
       if(state.mode===mode)return;
