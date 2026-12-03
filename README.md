@@ -48,4 +48,8 @@ Las tarjetas del catálogo se abren al tocarlas. Las pantallas de juego ofrecen 
 
 El [marcador independiente](https://barccelo.github.io/games/juegos/marcador.html) permite añadir equipos o personas, cambiar nombres y gestionar los puntos. Charadas y Papelito integran el mismo contador y lo actualizan con sus aciertos. Los juegos que lo necesitan pueden abrir el contador desde la cabecera. Los datos se guardan en este navegador; no se sincronizan entre dispositivos.
 
-La futura clasificación multijuego está definida en [OLIMPIADA.md](OLIMPIADA.md). No está implementada todavía.
+La gestión completa de olimpiadas, clasificación y sincronización compartida está documentada en [OLIMPIADA.md](OLIMPIADA.md) y disponible en [Olimpiada](https://barccelo.github.io/games/juegos/olimpiada.html).
+
+## Cloudflare · Olimpiada
+
+El Worker `games-olimpiada` usa la base de datos D1 `games-olympiads`. Su código se conserva en `olimpiada-worker/worker.js`. Los enlaces de consulta son públicos para quien conozca el ID; el enlace privado de edición concede control total y no debe publicarse. Las partidas se confirman antes de afectar la clasificación.

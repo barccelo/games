@@ -1,54 +1,66 @@
-# Olimpiada · Diseño de la siguiente fase
+# Olimpiada · Games
 
-Este documento describe la futura competición multijuego. El contador de puntos de cada partida ya funciona de forma independiente y guarda sus datos localmente mediante `games-score-v1:<juego>`. No existe todavía una clasificación multijuego ni sincronización entre dispositivos.
+La sección **Olimpiada** está disponible en https://barccelo.github.io/games/juegos/olimpiada.html y desde el catálogo principal de Games.
 
-## Concepto
+## Funciones implementadas
 
-Una olimpiada contiene:
-- Un nombre y una identidad de evento.
-- Participantes individuales o equipos con integrantes identificados.
-- Varias pruebas (juegos), celebradas en cualquier orden y en paralelo.
-- Resultados cerrados por partida y, cuando corresponda, por ronda.
-- Una clasificación general con partidas disputadas, victorias, empates, derrotas y puntos de torneo.
+- Crear, alternar y gestionar varias olimpiadas.
+- Estados: borrador, activa y cerrada. La olimpiada cerrada no hace consultas periódicas al servidor y puede reabrirse desde Ajustes con acceso de edición.
+- Participantes individuales o equipos; los equipos permiten identificar integrantes. Los participantes con resultados se archivan en vez de eliminarse.
+- Pruebas independientes para cualquiera de los 21 juegos del catálogo. Se admite repetir un juego o tener varias pruebas en curso.
+- Puntajes brutos por participante, edición y confirmación de resultados, corrección y reapertura de pruebas.
+- Importación asistida de marcadores de Charadas, Papelito, La clave es y herramientas que comparten ScoreCounter cuando se juegan en el **mismo navegador**. La importación se precarga por nombre y exige revisar y confirmar; no envía automáticamente puntos a la tabla.
+- Resultados manuales para aplicaciones externas o partidas presenciales sin puntuación electrónica.
+- Clasificación con partidas disputadas, victorias, empates, derrotas, porcentaje de victorias y puntos de torneo; ordenamiento por varios indicadores.
+- Historial de acciones con información previa y posterior en las correcciones.
+- Exportación JSON, clasificación CSV e importación de copias sin sobrescribir olimpiadas existentes.
+- Enlace de consulta y enlace privado de edición para dispositivos diferentes.
 
-## Diferencia entre puntos del juego y puntos del torneo
+## Puntuación
 
-Una respuesta correcta en Charadas vale un punto de Charadas; La clave es otorga puntos variables; otros juegos tienen modalidades de puntuación diferentes. Los puntos brutos no deben sumarse directamente entre juegos.
+Los puntos propios de cada juego **no se suman directamente** entre juegos.
 
-La clasificación de la olimpiada debe utilizar una tabla de conversión configurable por evento, por ejemplo tres puntos por victoria, uno por empate y cero por derrota. Estas cifras son una propuesta inicial, no una regla ya acordada. El resultado bruto se conserva para desempates o auditoría.
+La olimpiada convierte cada resultado cerrado en puntos de torneo. Valores iniciales editables: victoria 3, empate 1, derrota 0. En pruebas con más de dos participantes, el resultado bruto más alto determina el ganador; si dos o más empatan en el primer puesto, todos esos participantes reciben puntos de empate y los demás de derrota.
 
-## Modelo propuesto
+Se calcula siempre a partir de las **pruebas confirmadas**, no de un acumulador manual que pueda duplicarse. Reabrir una prueba la retira provisionalmente de la clasificación; al volver a confirmar se actualiza sin duplicar puntuaciones. Si cambian las reglas de puntuación de la olimpiada, se recalculan los resultados ya cerrados.
 
-`olympiad`: id, nombre, configuración de puntuación, fechas, estado (borrador/activa/cerrada).
+Desempate general: puntos de torneo, victorias, porcentaje de victorias y menos derrotas. Las puntuaciones brutas de juegos diferentes no son criterios de desempate.
 
-`competitor`: id, tipo (persona/equipo), nombre, color y lista de integrantes cuando sea un equipo.
+## Cloudflare y acceso compartido
 
-`match`: id, olympiadId, gameId, número de prueba, fecha, participantes, estado (en curso/cerrada) y criterios de victoria.
+- Worker: **games-olimpiada**, publicado en `https://games-olimpiada.mbckp-at.workers.dev`.
+- D1: **games-olympiads**.
+- El Worker almacena el estado y la revisión de cada competición; no utiliza la clave Gemini.
+- Crear una olimpiada produce un ID no secuencial y una clave privada de edición de alta entropía. Solo se almacena el SHA-256 de la clave en D1.
+- El enlace de consulta `?id=...` permite ver resultados. El enlace de edición contiene `#key=...`, fragmento que el navegador guarda localmente y elimina después de abrirlo. **Quien tenga esa URL puede modificar el evento**.
+- Las escrituras incluyen revisión y solo se aceptan si coinciden. En caso de conflicto, la interfaz permite exportar los cambios locales antes de cargar la última revisión, sin sobrescribir a ciegas.
+- La página consulta revisiones cada 12 segundos únicamente mientras está visible y la olimpiada no está cerrada. Se detienen las consultas al cerrar o abandonar la página.
+- Si falla la red, los datos locales siguen disponibles. Los cambios pendientes se conservan y vuelven a intentar sincronizarse. En caso de conflicto se requiere intervención.
+- Las competiciones no se publican en un listado abierto; quien tenga un enlace de consulta sí puede leer nombres, integrantes, puntuaciones e historial. Evita registrar datos privados.
 
-`result`: matchId, competitorId, rawScore, position, outcome, tournamentPoints, source (manual/automático) y autor de la confirmación.
+## Flujo recomendado
 
-Las correcciones necesitan conservar trazabilidad para no perder la clasificación anterior por error.
+1. Crear la olimpiada y establecer puntos de victoria, empate y derrota.
+2. Registrar personas o equipos y sus integrantes.
+3. Crear una prueba para un juego y elegir los participantes.
+4. Abrir la herramienta. Si es compatible con ScoreCounter, desde el marcador se puede regresar a la olimpiada para importar las puntuaciones de esa prueba.
+5. Revisar y confirmar resultados. Solo entonces suman a la clasificación.
+6. Repetir con más juegos y compartir el enlace de consulta; guardar una copia JSON de respaldo.
 
-## Interfaz propuesta
+## Limitaciones
 
-- **Participantes**: crear personas y opcionalmente agruparlas en equipos.
-- **Pruebas**: seleccionar juegos de Games y crear partidas; una misma prueba puede repetirse.
-- **Partidas en curso**: mostrar quién compite, juego y estado, con enlace a la herramienta correspondiente.
-- **Resultados**: importar una puntuación confirmada desde el marcador, revisarla y cerrar la partida, o introducir el resultado manualmente.
-- **Clasificación**: tabla ordenable por puntos de torneo, victorias, empates, derrotas, partidos jugados y porcentaje de victorias.
-- **Historial**: revisar y corregir resultados sin contar dos veces una partida.
+- La sincronización no es instantánea por WebSocket: es una consulta de versiones con intervalo moderado. Dos editores pueden entrar en conflicto si intentan guardar simultáneamente; se prioriza evitar pérdidas de información.
+- Los juegos alojados en otros dominios no comparten localStorage con Games: sus resultados se registran manualmente.
+- Los marcadores de juego guardan un estado por juego y, cuando se abren desde una prueba de la olimpiada, un estado específico por prueba.
+- No hay cuentas de usuario, auditoría de identidad verificada ni permisos detallados por persona. El historial identifica al autor como Anfitrión salvo que se añada un sistema de autenticación.
+- Los datos de una olimpiada se mantienen en el servidor hasta que se implemente una política explícita de eliminación. No se incluyen adjuntos ni archivos personales.
 
-## Sincronización posterior
+## Archivos
 
-El contador actual usa localStorage. Para una olimpiada compartida entre teléfonos se requiere persistencia central y actualización en tiempo real (por ejemplo, Cloudflare Workers y Durable Objects), con control de sesión y cierre para detener conexiones y consumo. No trasladar automáticamente el marcador de una partida a la clasificación hasta confirmar su resultado.
-
-## Entregado en la primera fase
-
-- Contador de puntos reutilizable, con tarjetas por participante, colores, suma/resta, corrección y reinicio.
-- Modalidad equipos o individual, con participantes editables y sin límite fijo de dos (máximo operativo actual: 32).
-- Marcador conectado al turno y los aciertos de Charadas y Papelito; disponible en las herramientas rápidas y los duelos de letras y números.
-- Marcador independiente para juegos presenciales y enlaces externos.
-
-## Pendiente antes de construir la olimpiada
-
-Determinar puntuación de torneo, criterios de desempate, cómo se reparten los puntos cuando gana un equipo y qué partidas pueden tener más de un ganador.
+- `juegos/olimpiada.html`: estructura de la interfaz.
+- `juegos/olimpiada.css`: diseño móvil y escritorio.
+- `juegos/olimpiada-core.js`: cálculos de clasificación y auditoría.
+- `juegos/olimpiada-store.js`: persistencia local, sincronización y permisos de edición.
+- `juegos/olimpiada.js`: administración de olimpiadas, participantes y pruebas.
+- `juegos/marcador.js`: componente de puntuación reutilizable.
+- `olimpiada-worker/worker.js`: API con D1, controles de revisión y autenticación por clave privada.
