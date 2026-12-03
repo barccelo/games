@@ -10,7 +10,8 @@
   const hints=["Describe libremente sin decir la palabra ni ninguna parte de ella.",
     "Da exactamente una palabra como pista. Puedes pasar.",
     "Solo mímica, sin sonidos ni palabras."];
-  let deck=[],inBowl=[],round=0,team=0,scores=[0,0],time=60,timer=null,deadline=0,finished=false;
+  let deck=[],inBowl=[],round=0,time=60,timer=null,deadline=0,finished=false;
+  const counter=window.ScoreCounter.mount({game:"papelito",inlineId:"gameScoreboard",defaults:["Equipo A","Equipo B"],mode:"teams"});
   const secs=()=>Math.max(15,Math.min(300,Number($("paDuration").value)||60));
   const format=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
   const parse=text=>[...new Set(text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
@@ -26,13 +27,9 @@
     $("paRound").textContent=finished?"Partida finalizada":"Ronda "+(round+1)+" · "+labels[round];
     $("paRemaining").textContent=inBowl.length+" de "+deck.length+" papelitos restantes";
     $("paPhase").textContent="Ronda "+(round+1)+" de 3";
-    $("paTeam").textContent=team?"Equipo B":"Equipo A";
+    $("paTeam").textContent=counter.active().name;
     $("paWord").textContent=finished?"Partida terminada":inBowl[0]||"Sin papelitos";
     $("paTime").textContent=format(time);
-    for(let i=0;i<2;i++){
-      $("paScore"+i).textContent=scores[i];
-      $("paBox"+i).classList.toggle("active",i===team);
-    }
     const active=!finished&&time>0&&inBowl.length>0;
     $("paHit").disabled=!active;
     $("paPass").hidden=round!==1||finished;
@@ -54,7 +51,7 @@
     const chosen=parse(list.join("\n"));
     if(chosen.length<4){$("paSetupStatus").textContent="Necesitas al menos cuatro papelitos diferentes.";return;}
     pause();
-    deck=chosen;inBowl=shuffle(deck);round=0;team=0;scores=[0,0];
+    deck=chosen;inBowl=shuffle(deck);round=0;counter.reset(false);
     time=secs();finished=false;
     $("paSetup").hidden=true;$("paGame").hidden=false;$("paEnd").hidden=true;
     $("paStatus").textContent=hints[0];draw();
@@ -84,17 +81,19 @@
   });
   $("paHit").addEventListener("click",()=>{
     if(finished||!inBowl.length||time===0)return;
-    scores[team]++;inBowl.shift();
+    counter.score(1);inBowl.shift();
     if(!inBowl.length){
       pause();
       if(round===2){
         finished=true;
-        const winner=scores[0]===scores[1]?"Empate":scores[0]>scores[1]?"Gana el Equipo A":"Gana el Equipo B";
+        const standings=counter.get().players.sort((a,b)=>b.score-a.score);
+        const winner=standings[1]&&standings[0].score===standings[1].score
+          ?"Empate": "Gana "+standings[0].name;
         $("paStatus").textContent="¡Terminó la tercera ronda!";
-        $("paEnd").textContent=winner+" · Resultado final: "+scores[0]+" a "+scores[1]+".";
+        $("paEnd").textContent=winner+" · "+standings.map(p=>p.name+": "+p.score).join(" · ");
         $("paEnd").hidden=false;
       } else {
-        round++;inBowl=shuffle(deck);team=1-team;time=secs();
+        round++;inBowl=shuffle(deck);counter.next();time=secs();
         $("paStatus").textContent="Se repusieron los mismos "+deck.length+" papelitos. "+hints[round];
       }
     }
@@ -111,8 +110,10 @@
   $("paPause").addEventListener("click",pause);
   $("paNext").addEventListener("click",()=>{
     if(finished)return;
-    pause();team=1-team;time=secs();$("paStatus").textContent=hints[round];draw();
+    pause();counter.next();time=secs();$("paStatus").textContent=hints[round];draw();
   });
+  $("paManage").addEventListener("click",()=>counter.open());
+  counter.subscribe(draw);
   $("paEdit").addEventListener("click",()=>{
     if(!confirm("¿Volver a preparar los papelitos y reiniciar el marcador?"))return;
     pause();$("paManual").value=deck.join("\n");updateManual();
