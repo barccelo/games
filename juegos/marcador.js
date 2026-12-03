@@ -53,8 +53,8 @@
     };
     const next=()=>{state.active=(state.active+1)%state.players.length;notify()};
     const setActive=id=>{const i=state.players.findIndex(p=>p.id===id);if(i!==-1){state.active=i;notify()}};
-    const reset=()=>{
-      if(!confirm("¿Poner todas las puntuaciones a cero?"))return false;
+    const reset=(ask=true)=>{
+      if(ask&&!confirm("¿Poner todas las puntuaciones a cero?"))return false;
       state.players.forEach(p=>p.score=0);state.active=0;notify();return true;
     };
     const card=(p,i,editor=false)=>`
