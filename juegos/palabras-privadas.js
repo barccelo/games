@@ -71,6 +71,10 @@
     const persist=()=>{
       original.value=entries.join("\n");
       original.dispatchEvent(new Event("input",{bubbles:true}));
+      const key=id==="paManual"?"games-papelito-manual":
+        id==="chManual"?"games-charadas-custom":
+        id==="quickManual"?"games-custom-"+(document.body.dataset.quick||""):"";
+      if(key)try{localStorage.setItem(key,original.value);}catch{}
     };
     function render(){
       items.replaceChildren();
