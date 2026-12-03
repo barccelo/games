@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d1119"><title>Charadas Pro Max · Games</title>
-<link rel="stylesheet" href="./ui.css?v=19"><script defer src="./charadas-banco.js?v=1"></script><script defer src="./charadas.js?v=3"></script><script defer src="./controles.js?v=3"></script></head>
+<link rel="stylesheet" href="./ui.css?v=20"><script defer src="./charadas-banco.js?v=1"></script><script defer src="./marcador.js?v=1"></script><script defer src="./charadas.js?v=4"></script><script defer src="./controles.js?v=3"></script></head>
 <body data-game="charadas"><main class="wrap charades-page">
 <header class="top"><a class="back" href="../">← Games</a><div class="top-right"><span class="brand">Charadas Pro Max</span><button class="settings-toggle" type="button" data-settings-target="chSettings" aria-label="Configuración" title="Configuración" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 14 4l2.4-.5 1 2.3 2.3 1-.5 2.4 1.5 2-1.5 2 .5 2.4-2.3 1-1 2.3-2.4-.5-2 1.5-2-1.5-2.4.5-1-2.3-2.3-1 .5-2.4-1.5-2 1.5-2-.5-2.4 2.3-1 1-2.3L10 4Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></header>
 <h1>Charadas Pro Max</h1>
@@ -16,24 +16,19 @@
 <div class="row charades-controls">
 <button id="chStart" class="alt">Iniciar tiempo</button>
 <button id="chPause" class="alt" disabled>Pausar</button>
-<button id="chNext" class="alt">Cambiar equipo</button>
+<button id="chNext" class="alt">Siguiente turno</button>
 </div>
 <p id="chStatus" class="secondary" role="status">La palabra es visible para quien hace la mímica.</p>
 </section>
 <section class="panel charades-scoreboard">
-<div class="row between"><h2>Puntuación</h2><span id="chRound" class="secondary">Turno 1</span></div>
-<div class="scores">
-<div id="chBox0" class="score active"><span id="chName0" class="name">Equipo A</span><strong id="chScore0">0</strong>
-<div class="scoretools"><button class="alt smallbtn" data-chscore="0:-1" aria-label="Restar punto al equipo A">−</button><button class="alt smallbtn" data-chscore="0:1" aria-label="Sumar punto al equipo A">+</button></div></div>
-<div id="chBox1" class="score"><span id="chName1" class="name">Equipo B</span><strong id="chScore1">0</strong>
-<div class="scoretools"><button class="alt smallbtn" data-chscore="1:-1" aria-label="Restar punto al equipo B">−</button><button class="alt smallbtn" data-chscore="1:1" aria-label="Sumar punto al equipo B">+</button></div></div>
-</div>
+<div class="row between"><h2>Marcador</h2><button id="chManage" class="alt smallbtn" type="button">Participantes</button></div>
+<div id="chScoreboard" aria-label="Puntuación por participante"></div>
+<div id="chRound" class="secondary" style="margin-top:12px">Turno 1</div>
 </section>
 <details class="panel charades-settings" id="chSettings">
-<summary>Equipos y palabras</summary>
-<div class="row"><div class="col"><label for="chA">Equipo A</label><input id="chA" maxlength="30" value="Equipo A"></div>
-<div class="col"><label for="chB">Equipo B</label><input id="chB" maxlength="30" value="Equipo B"></div>
-<div class="col"><label for="chDuration">Segundos por turno</label><input type="number" min="10" max="600" id="chDuration" value="60"></div></div>
+<summary>Participantes y palabras</summary>
+<p class="secondary">Juega por equipos o individualmente, con las personas que quieras.</p>
+<div class="row"><button id="chManageSettings" type="button" class="alt smallbtn">Editar participantes y puntuaciones</button><div class="col"><label for="chDuration">Segundos por turno</label><input type="number" min="10" max="600" id="chDuration" value="60"></div></div>
 <hr class="divider">
 <div class="row"><div class="col"><label for="chCategory">Categoría</label><select id="chCategory"><option value="">Todas</option><option value="Películas o series">Películas y series</option><option value="Personas o personajes">Personas y personajes</option><option value="Lugares">Lugares</option></select></div>
 <div class="col"><label for="chLevel">Dificultad</label><select id="chLevel"><option value="fácil">Fácil</option><option value="medio" selected>Media</option><option value="difícil">Difícil</option></select></div>
