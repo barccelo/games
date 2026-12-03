@@ -1,0 +1,121 @@
+
+.olymp-page [hidden]{display:none!important}
+.olymp-wrap{max-width:1180px;padding-bottom:100px}
+.olymp-wrap .top{margin-bottom:20px}
+.oly-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:15px 0 25px}
+.oly-kicker{display:block;color:#a7ff89;font-size:11px;letter-spacing:1.55px;font-weight:800;margin-bottom:8px}
+.oly-intro h1{margin:0 0 12px;font-size:clamp(38px,7vw,65px)}
+.oly-intro p{margin:0}
+.oly-new{white-space:nowrap}
+.oly-empty{text-align:center;padding:clamp(25px,6vw,65px);max-width:760px;margin:40px auto}
+.oly-empty-icon{font-size:45px;margin-bottom:14px}
+.oly-empty p{max-width:520px;margin:0 auto 24px}
+.oly-icon{background:#263444;color:#e5eaf2;border:1px solid #405065;border-radius:12px;padding:0;width:42px;height:42px;min-height:42px;font-size:23px}
+.oly-icon:hover{background:#324758}
+.oly-eventbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0 14px}
+.oly-event-select{min-width:min(100%,260px);flex:1}
+.oly-event-select label{display:block;margin-bottom:7px}
+.oly-event-select select{max-width:450px}
+.oly-eventbar>button{min-height:45px}
+.oly-status{border-radius:100px;background:#273a31;color:#b9ff9d;padding:8px 12px;font-size:12px;font-weight:750;line-height:2}
+.oly-status.is-closed{background:#414454;color:#e0e1e9}
+.oly-status.is-draft{background:#473a2b;color:#f8cb8f}
+.oly-event-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.oly-event-summary h2{margin-bottom:3px;font-size:clamp(23px,5vw,36px)}
+.oly-event-summary p{margin:5px 0 12px}
+.oly-sync{color:#abc6ac;font-size:12px;border:1px solid #3b4e56;border-radius:10px;padding:8px 10px}
+.oly-sync.is-error{color:#ffd2af;border-color:#805443}
+.oly-warning{border:1px solid #856345;background:#3c2d25;border-radius:15px;padding:15px;color:#ffe0c4;margin:13px 0;font-size:13px;line-height:1.5}
+.oly-tabs{display:flex;gap:5px;border-bottom:1px solid #334255;margin-top:24px;overflow-x:auto;scrollbar-width:thin;padding:0 0 1px}
+.oly-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#aab8ca;padding:11px 15px;min-width:max-content;min-height:43px;font-weight:650}
+.oly-tabs button[aria-selected="true"]{color:#b4ff9b;border-bottom-color:#b4ff9b}
+.oly-section{padding:10px 0 30px}
+.oly-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.oly-stat{border:1px solid #314153;border-radius:16px;background:#17202b;padding:15px}
+.oly-stat strong{font-size:clamp(24px,5vw,40px);font-variant-numeric:tabular-nums;display:block}
+.oly-stat span{font-size:12px;color:#a6b6c8}
+.oly-two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.oly-two-col .panel{min-width:0}
+.oly-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.oly-row.between{justify-content:space-between}
+.oly-link{border:0;background:transparent;color:#a7ff89;padding:7px 10px;min-height:36px;font-size:12px}
+.oly-link:hover{background:#293b32}
+.oly-form{display:grid;gap:13px;margin-top:16px}
+.oly-form label{display:grid;gap:7px}
+.oly-form input,.oly-form select,.oly-form textarea,.oly-dialog input,.oly-dialog select{width:100%;border:1px solid #45566b;background:#0e1520;border-radius:11px;color:#fff;padding:11px;min-height:45px;font:inherit}
+.oly-form textarea{resize:vertical;min-height:85px}
+.oly-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.oly-scoring{grid-template-columns:repeat(3,minmax(0,1fr))}
+.oly-form-msg{color:#afc5b7;font-size:12px;min-height:16px;margin:0}
+.oly-fieldset{border:1px solid #364458;border-radius:12px;padding:12px}
+.oly-fieldset legend{color:#dbe5ed;font-size:13px;font-weight:700;padding:0 6px}
+.oly-checkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.oly-check{display:flex;align-items:center;gap:8px;background:#0d1622;border-radius:9px;padding:10px;min-width:0}
+.oly-check input{width:19px;min-height:19px;flex:none}
+.oly-check span{overflow-wrap:anywhere;line-height:1.25}
+.oly-competitors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:15px 0}
+.oly-competitor{border:1px solid #314153;background:#141d29;border-radius:16px;padding:16px}
+.oly-competitor-title{display:flex;align-items:center;gap:9px}
+.oly-dot{height:13px;width:13px;border-radius:50%;flex:none}
+.oly-competitor h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.oly-competitor .secondary{margin:5px 0 10px}
+.oly-small-action{padding:7px 11px;min-height:35px;font-size:12px;background:#303e50;color:#edf2f8}
+.oly-small-action.warn{background:#51313c;color:#ffd7df}
+.oly-results-header{margin-top:25px}
+.oly-results-header h2{margin:0}
+.oly-results-header select{width:auto;min-width:150px}
+.oly-match-list{display:grid;gap:12px;margin-top:15px}
+.oly-match{border:1px solid #344358;background:#161f2b;padding:18px;border-radius:17px}
+.oly-match-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.oly-match h3{font-size:19px;margin:3px 0 5px}
+.oly-match-sub{font-size:12px;color:#9eafbf}
+.oly-match-badge{font-size:11px;font-weight:800;border-radius:100px;padding:6px 9px;background:#273c34;color:#b1ffa1}
+.oly-match-badge.is-open{background:#31415a;color:#c7ddff}
+.oly-match-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.oly-match-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:8px 12px;border-radius:10px;background:#293b50;color:#e3edf8;font-weight:700;font-size:12px;min-height:38px}
+.oly-match-actions button{min-height:38px;padding:8px 12px;font-size:12px}
+.oly-score-editor{margin-top:13px;border-top:1px solid #36485a;padding-top:13px}
+.oly-score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-top:12px}
+.oly-score-grid label{display:grid;gap:7px;min-width:0;color:#d9e3ed}
+.oly-score-grid label span{font-size:13px}
+.oly-score-grid input{max-width:100%;font-variant-numeric:tabular-nums}
+.oly-match-result{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.oly-match-result span{font-size:12px;border-radius:9px;padding:6px 9px;background:#263444;color:#dbe8f5}
+.oly-table-scroll{overflow:auto;scrollbar-width:thin}
+.oly-table{width:100%;border-collapse:collapse;min-width:580px;font-size:13px}
+.oly-table th{text-align:left;color:#97abbc;font-size:12px;font-weight:700;padding:12px 10px;border-bottom:1px solid #344153;white-space:nowrap}
+.oly-table td{padding:13px 10px;border-bottom:1px solid #263549;vertical-align:middle}
+.oly-table td:last-child,.oly-table th:last-child{text-align:right}
+.oly-table .oly-first{color:#b8ff9b;font-weight:850}
+.oly-table td strong{font-size:15px}
+.oly-table small{display:block;color:#91a5b7;font-size:11px}
+.oly-history{display:grid;gap:10px}
+.oly-history-item{padding:13px 0;border-bottom:1px solid #334153}
+.oly-history-item strong{display:block;font-size:14px}
+.oly-history-item p{font-size:13px;margin:5px 0}
+.oly-history-item small{font-size:11px;color:#91a5b8}
+.oly-muted{color:#93a5b8;font-size:13px;line-height:1.55;padding:13px 0}
+.oly-dialog{background:#171f2b;color:#edf2f8;border:1px solid #3b4d60;border-radius:20px;width:min(560px,calc(100vw - 26px));max-height:88dvh;overflow:auto;box-shadow:0 24px 80px #000b;padding:0}
+.oly-dialog::backdrop{background:#02060cc9;backdrop-filter:blur(4px)}
+.oly-dialog-body{padding:24px;display:grid;gap:14px}
+.oly-dialog-body h2{margin:0}
+.oly-dialog-body label{display:grid;gap:7px}
+.oly-dialog-body p{margin:0}
+.oly-toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#263745;color:#f0f4f8;border:1px solid #53667c;padding:11px 17px;border-radius:12px;font-size:13px;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+.oly-toast.is-visible{opacity:1}
+@media(max-width:750px){
+  .oly-stats{grid-template-columns:repeat(2,1fr)}
+  .oly-two-col{grid-template-columns:1fr}
+  .oly-checkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:540px){
+  .oly-intro{margin:12px 0 18px}
+  .oly-new{width:100%}
+  .oly-eventbar .oly-event-select{min-width:100%;width:100%}
+  .oly-eventbar button{flex:1}
+  .oly-form-grid{grid-template-columns:1fr}
+  .oly-scoring{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .oly-checkgrid{grid-template-columns:1fr}
+  .oly-dialog-body{padding:18px}
+  .oly-match{padding:14px}
+}

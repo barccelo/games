@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1119"><meta name="description" content="Organiza una olimpiada de Games con participantes, pruebas, resultados y tabla de posiciones.">
+<title>Olimpiada · Games</title>
+<link rel="stylesheet" href="./ui.css?v=21">
+<link rel="stylesheet" href="./olimpiada.css?v=1">
+<script defer src="./olimpiada-core.js?v=1"></script>
+<script defer src="./olimpiada.js?v=1"></script>
+<script defer src="./controles.js?v=3"></script>
+</head>
+<body class="olymp-page">
+<main class="wrap olymp-wrap">
+<header class="top">
+  <a class="back" href="../">← Games</a>
+  <div class="top-right"><span class="brand">Olimpiada</span><button class="oly-icon" id="helpButton" aria-label="Cómo funciona la olimpiada" title="Cómo funciona la olimpiada" type="button">ⓘ</button></div>
+</header>
+<div class="oly-intro">
+  <div><span class="oly-kicker">GAMES · COMPETICIÓN</span><h1>Olimpiada</h1><p class="sub">Varios juegos, una clasificación. Organiza pruebas, registra resultados y sigue el torneo.</p></div>
+  <button type="button" class="oly-new" id="newEvent">+ Nueva olimpiada</button>
+</div>
+<section class="panel oly-empty" id="emptyView">
+  <div class="oly-empty-icon" aria-hidden="true">🏆</div>
+  <h2>Crea tu primera olimpiada</h2>
+  <p>Registra personas o equipos, elige juegos y construye una tabla de posiciones con resultados confirmados.</p>
+  <button type="button" id="emptyNew">Crear olimpiada</button>
+</section>
+<section id="eventView" hidden>
+<div class="oly-eventbar">
+  <div class="oly-event-select"><label for="eventSelect">Olimpiada</label><select id="eventSelect"></select></div>
+  <span id="eventStatus" class="oly-status">Borrador</span>
+  <button type="button" class="alt" id="shareEvent">Compartir</button>
+  <button type="button" class="alt" id="exportEvent">Exportar</button>
+</div>
+<div class="oly-event-summary">
+  <div><h2 id="eventName"></h2><p id="eventDescription" class="secondary"></p></div>
+  <div id="syncStatus" class="oly-sync" role="status">Solo local</div>
+</div>
+<div id="conflictBanner" class="oly-warning" hidden>
+  Esta olimpiada cambió en otro dispositivo. Para evitar sobrescribir resultados, exporta una copia de tus cambios locales y carga la versión remota.
+  <div class="oly-row"><button type="button" id="conflictExport" class="alt">Exportar copia</button><button type="button" id="conflictReload">Cargar versión remota</button></div>
+</div>
+<nav class="oly-tabs" role="tablist" aria-label="Secciones de olimpiada">
+<button type="button" data-tab="resumen" role="tab" aria-selected="true">Resumen</button>
+<button type="button" data-tab="participantes" role="tab" aria-selected="false">Participantes</button>
+<button type="button" data-tab="pruebas" role="tab" aria-selected="false">Pruebas</button>
+<button type="button" data-tab="clasificacion" role="tab" aria-selected="false">Clasificación</button>
+<button type="button" data-tab="historial" role="tab" aria-selected="false">Historial</button>
+<button type="button" data-tab="ajustes" role="tab" aria-selected="false">Ajustes</button>
+</nav>
+<section id="tab-resumen" class="oly-section" role="tabpanel">
+  <div class="oly-stats" id="overviewMetrics"></div>
+  <div class="oly-two-col">
+    <article class="panel"><div class="oly-row between"><h2>Clasificación actual</h2><button class="oly-link" type="button" data-goto="clasificacion">Ver tabla</button></div><div id="overviewTable"></div></article>
+    <article class="panel"><div class="oly-row between"><h2>Pruebas recientes</h2><button class="oly-link" type="button" data-goto="pruebas">Ver todas</button></div><div id="recentMatches"></div></article>
+  </div>
+  <div class="oly-row" style="margin-top:14px"><button type="button" id="overviewAddPlayer" class="alt">Añadir participante</button><button type="button" id="overviewAddMatch">Crear prueba</button></div>
+</section>
+<section id="tab-participantes" class="oly-section" role="tabpanel" hidden>
+  <article class="panel">
+    <h2>Participantes</h2><p>Registra personas individualmente o equipos. Los equipos pueden incluir a sus integrantes.</p>
+    <form id="competitorForm" class="oly-form">
+      <div class="oly-form-grid">
+        <label>Modalidad<select id="competitorType"><option value="person">Persona</option><option value="team">Equipo</option></select></label>
+        <label>Nombre<input id="competitorName" required maxlength="45" placeholder="Nombre o equipo" autocomplete="off"></label>
+      </div>
+      <label id="membersLabel" hidden>Integrantes (uno por línea)<textarea id="competitorMembers" rows="3" placeholder="Ana&#10;Carlos&#10;María"></textarea></label>
+      <div class="oly-row"><button type="submit" id="competitorSave">Añadir participante</button><button type="button" id="competitorCancel" class="alt" hidden>Cancelar edición</button></div>
+      <p class="oly-form-msg" id="competitorMsg" role="status"></p>
+    </form>
+  </article>
+  <div id="competitorList" class="oly-competitors"></div>
+</section>
+<section id="tab-pruebas" class="oly-section" role="tabpanel" hidden>
+  <article class="panel"><div class="oly-row between"><h2>Nueva prueba</h2><span class="secondary">Cada prueba tiene su propio resultado</span></div>
+  <form id="matchForm" class="oly-form">
+    <div class="oly-form-grid">
+      <label>Juego<select id="matchGame" required></select></label>
+      <label>Título de la prueba (opcional)<input id="matchTitle" maxlength="70" autocomplete="off" placeholder="Ej. Charadas · semifinal"></label>
+    </div>
+    <fieldset class="oly-fieldset"><legend>¿Quiénes compiten?</legend><div id="matchCompetitors" class="oly-checkgrid"></div></fieldset>
+    <button type="submit">Crear prueba</button><p class="oly-form-msg" id="matchMsg" role="status"></p>
+  </form>
+  </article>
+  <div class="oly-row between oly-results-header"><h2>Pruebas registradas</h2><select id="matchFilter" aria-label="Filtrar pruebas"><option value="all">Todas</option><option value="ready">En curso</option><option value="closed">Finalizadas</option></select></div>
+  <div id="matchList" class="oly-match-list"></div>
+</section>
+<section id="tab-clasificacion" class="oly-section" role="tabpanel" hidden>
+  <article class="panel">
+    <div class="oly-row between"><div><h2>Tabla de posiciones</h2><p class="secondary">Solo cuentan los resultados confirmados de pruebas finalizadas.</p></div><select id="rankingSort" aria-label="Ordenar clasificación"><option value="points">Puntos de torneo</option><option value="wins">Victorias</option><option value="percentage">Porcentaje de victorias</option><option value="played">Pruebas disputadas</option></select></div>
+    <div class="oly-table-scroll"><table id="rankingTable" class="oly-table"></table></div>
+    <p id="tieNote" class="secondary">Desempate: puntos, victorias, porcentaje de victorias y menos derrotas.</p>
+  </article>
+</section>
+<section id="tab-historial" class="oly-section" role="tabpanel" hidden>
+  <article class="panel"><h2>Historial de cambios</h2><p class="secondary">Las correcciones conservan fecha, acción y resultados anteriores.</p><div id="historyList" class="oly-history"></div></article>
+</section>
+<section id="tab-ajustes" class="oly-section" role="tabpanel" hidden>
+  <article class="panel"><h2>Configuración de olimpiada</h2>
+  <form id="eventSettingsForm" class="oly-form">
+    <label>Nombre<input id="settingsName" maxlength="100" required></label>
+    <label>Descripción<textarea id="settingsDescription" rows="3" maxlength="500" placeholder="Una breve descripción del evento"></textarea></label>
+    <label>Estado<select id="settingsStatus"><option value="draft">Borrador</option><option value="active">Activa</option><option value="closed">Cerrada</option></select></label>
+    <h3>Puntos de torneo</h3><p class="secondary">Los puntos de cada juego se mantienen separados; la olimpiada asigna puntos por resultado.</p>
+    <div class="oly-form-grid oly-scoring">
+      <label>Victoria<input id="scoreWin" type="number" min="0" max="100" step="1" value="3"></label>
+      <label>Empate<input id="scoreDraw" type="number" min="0" max="100" step="1" value="1"></label>
+      <label>Derrota<input id="scoreLoss" type="number" min="0" max="100" step="1" value="0"></label>
+    </div>
+    <p class="secondary">En pruebas con más de dos participantes, quien tenga más puntos gana; si varios empatan en el primer lugar, se registra empate. Los demás figuran como derrotas.</p>
+    <button type="submit">Guardar configuración</button><p id="settingsMsg" class="oly-form-msg" role="status"></p>
+  </form></article>
+  <article class="panel"><h2>Copias de seguridad</h2><p>Exporta la olimpiada completa a JSON o importa una copia guardada. También puedes exportar la clasificación a CSV.</p>
+    <div class="oly-row"><button type="button" id="exportBackup" class="alt">Exportar JSON</button><button type="button" id="exportCsv" class="alt">Clasificación CSV</button><button type="button" id="importBackup" class="alt">Importar copia</button></div>
+    <p class="secondary">Importar una copia crea una nueva olimpiada, sin sobrescribir las existentes.</p>
+  </article>
+</section>
+</section>
+</main>
+<dialog id="newEventDialog" class="oly-dialog">
+  <form id="newEventForm" class="oly-dialog-body">
+    <div class="oly-row between"><div><span class="oly-kicker">NUEVA COMPETICIÓN</span><h2>Crear olimpiada</h2></div><button id="closeNew" type="button" class="oly-icon" aria-label="Cerrar">×</button></div>
+    <label>Nombre de la olimpiada<input id="newEventName" required maxlength="100" placeholder="Ej. Olimpiada de amigos 2026" autocomplete="off"></label>
+    <p class="secondary">La competición se guardará en este navegador y, si el servidor está disponible, se publicará para compartirla entre dispositivos.</p>
+    <button type="submit">Crear olimpiada</button>
+  </form>
+</dialog>
+<dialog id="shareDialog" class="oly-dialog">
+  <div class="oly-dialog-body">
+    <div class="oly-row between"><h2>Compartir olimpiada</h2><button type="button" id="closeShare" class="oly-icon" aria-label="Cerrar">×</button></div>
+    <p class="secondary" id="shareNote"></p>
+    <label>Enlace para ver la clasificación<input id="viewerLink" readonly></label>
+    <button type="button" id="copyViewer" class="alt">Copiar enlace de consulta</button>
+    <div id="editShareSection"><label style="margin-top:17px">Enlace privado para editar<input id="editorLink" readonly></label>
+    <button type="button" id="copyEditor" class="alt">Copiar enlace de edición</button>
+    <p class="secondary">Quien tenga el enlace de edición podrá modificar y cerrar partidas. No lo compartas públicamente.</p></div>
+  </div>
+</dialog>
+<dialog id="helpDialog" class="oly-dialog">
+  <div class="oly-dialog-body">
+    <div class="oly-row between"><h2>Cómo funciona</h2><button type="button" id="closeHelp" class="oly-icon" aria-label="Cerrar">×</button></div>
+    <p>1. Crea una olimpiada y registra personas o equipos.</p><p>2. Añade pruebas con los juegos que quieras y selecciona quiénes participan.</p><p>3. Juega y anota los puntos. Puedes importar el marcador del mismo navegador o introducirlos manualmente.</p><p>4. Confirma los resultados para incorporarlos a la clasificación. Puedes reabrir una prueba y corregirla sin duplicar puntuaciones.</p><p>5. Comparte el enlace de consulta o el enlace privado de edición para trabajar desde otros dispositivos.</p>
+  </div>
+</dialog>
+<input id="jsonFile" type="file" accept=".json,application/json" hidden>
+<div id="toast" class="oly-toast" role="status" aria-live="polite"></div>
+</body></html>
