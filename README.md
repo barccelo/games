@@ -10,9 +10,17 @@ Las aplicaciones ya publicadas se abren en sus respectivas direcciones. Las herr
 - Charadas Pro Max: cronómetro, equipos y palabras.
 - La clave es: puntuación y palabra secreta.
 - Letras cruzadas y Números cruzados: pares aleatorios en pantalla.
-- Alphabetics: diez palabras, dos fases de 30 segundos y sustituciones.\n- Papelito: tres rondas con el mismo conjunto de palabras.\n- Adivina la canción, Palabra prohibida, Antifaz, Dobles y triples y Stop rodado: pantallas y controles adaptados a cada dinámica.
+- Alphabetics: diez palabras, dos fases de 30 segundos y sustituciones.
+- Papelito: tres rondas con el mismo conjunto de palabras.
+- Adivina la canción, Palabra prohibida, Antifaz, Dobles y triples y Stop rodado: pantallas y controles adaptados a cada dinámica.
 
-El preparador de roscos tiene una pantalla de consulta por letra, independiente del juego Pasapalabras.\n\nEl catálogo reúne los 18 juegos del documento oficial y Buzzer, Stuno y Basta.
+El preparador de roscos tiene una pantalla de consulta por letra, independiente del juego Pasapalabras.
+
+El catálogo reúne 24 juegos. Las tarjetas, los filtros y las reglas se construyen desde catalogo.js. Olimpiada mantiene su selector en juegos/olimpiada-core.js.
+
+- [Charadas invertidas](juegos/invertidas.html) comparte el reloj de Charadas y tiene su propio marcador, borrador y banco de 72 conceptos. El equipo da instrucciones de movimiento a quien adivina de espaldas a la pantalla.
+- [MESCLA](https://play.google.com/store/apps/details?id=com.gartic.mescla) se abre desde Google Play en Android.
+- [Amigos de Mierda](https://amigos-de-mierda.mbckp-at.workers.dev/) utiliza la entrada pública del juego. Los resultados de ambos juegos externos se anotan manualmente en Olimpiada.
 
 ## Desarrollo
 
@@ -56,7 +64,7 @@ El Worker `games-olimpiada` usa la base de datos D1 `games-olympiads`. Su códig
 
 ## Aportes privados de palabras
 
-En Papelito, Charadas Pro Max, Adivina la canción, Palabra prohibida, Antifaz, Dobles y triples y Stop rodado hay un interruptor **Ocultar aportes al escribir** en el formulario de contenido propio. Está desactivado por defecto. Cuando se activa, cada pulsación de Enter guarda la entrada, la sustituye visualmente por puntos y deja el campo vacío para la siguiente persona. Cada aportación dispone de un ojo que la revela durante 3 segundos y un botón para retirarla. Las entradas siguen llegando a los controles habituales de «Jugar» o «Usar mis palabras», y se guardan como borrador local al añadirlas.
+En Papelito, Charadas Pro Max, Charadas invertidas, Adivina la canción, Palabra prohibida, Antifaz, Dobles y triples y Stop rodado hay un interruptor **Ocultar aportes al escribir** en el formulario de contenido propio. Está desactivado por defecto. Cuando se activa, cada pulsación de Enter guarda la entrada, la sustituye visualmente por puntos y deja el campo vacío para la siguiente persona. Cada aportación dispone de un ojo que la revela durante 3 segundos y un botón para retirarla. Las entradas siguen llegando a los controles habituales de «Jugar» o «Usar mis palabras», y se guardan como borrador local al añadirlas.
 
 En Alphabetics, el preparador de Pasapalabras y La clave es existe el interruptor equivalente para sus campos individuales: el contenido se oculta al perder el foco o avanzar con Enter y puede verse temporalmente mediante el ojo.
 

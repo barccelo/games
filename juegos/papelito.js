@@ -10,9 +10,10 @@
   const hints=["Describe libremente sin decir la palabra ni ninguna parte de ella.",
     "Da exactamente una palabra como pista. Puedes pasar.",
     "Solo mímica, sin sonidos ni palabras."];
+  let revision=0,paused=false;
   let deck=[],inBowl=[],round=0,time=60,timer=null,deadline=0,finished=false;
   const counter=window.ScoreCounter.mount({game:"papelito",inlineId:"gameScoreboard",defaults:["Equipo A","Equipo B"],mode:"teams"});
-  const secs=()=>Math.max(15,Math.min(300,Number($("paDuration").value)||60));
+  const secs=()=>Math.max(15,Math.min(300,Math.floor(Number($("paDuration").value))||60));
   const format=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
   const parse=text=>[...new Set(text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
   const shuffle=a=>{const items=[...a];for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items;};
@@ -28,30 +29,31 @@
     $("paRemaining").textContent=inBowl.length+" de "+deck.length+" papelitos restantes";
     $("paPhase").textContent="Ronda "+(round+1)+" de 3";
     $("paTeam").textContent=counter.active().name;
-    $("paWord").textContent=finished?"Partida terminada":inBowl[0]||"Sin papelitos";
-    $("paTime").textContent=format(time);
+    $("paWord").textContent=finished?"Partida terminada":timer?inBowl[0]:!time?"Tiempo agotado":paused?"Pausa":"Todo listo";
+    $("paTime").textContent=format(Math.ceil(time));
     const active=!finished&&time>0&&inBowl.length>0;
-    $("paHit").disabled=!active;
+    $("paHit").disabled=!active||!timer;
     $("paPass").hidden=round!==1||finished;
-    $("paPass").disabled=!active||inBowl.length<2;
+    $("paPass").disabled=!active||!timer||inBowl.length<2;
+    $("paStart").textContent=paused?"Reanudar":"Iniciar turno";
     $("paStart").disabled=!active||Boolean(timer);
     $("paPause").disabled=!timer;
     $("paNext").disabled=finished;
   }
   function pause(){
-    if(timer){time=Math.max(0,Math.ceil((deadline-Date.now())/1000));clearInterval(timer);timer=null;}
+    if(timer){time=Math.max(0,(deadline-Date.now())/1000);paused=time>0;clearInterval(timer);timer=null;}
     draw();
   }
   function tick(){
     time=Math.max(0,Math.ceil((deadline-Date.now())/1000));
     if(!time){pause();$("paStatus").textContent="Tiempo agotado. Es turno del otro equipo.";}
-    else draw();
+    else $("paTime").textContent=format(Math.ceil(time));
   }
   function begin(list){
     const chosen=parse(list.join("\n"));
     if(chosen.length<4){$("paSetupStatus").textContent="Necesitas al menos cuatro papelitos diferentes.";return;}
     pause();
-    deck=chosen;inBowl=shuffle(deck);round=0;counter.reset(false);
+    revision++;paused=false;deck=chosen;inBowl=shuffle(deck);round=0;counter.reset(false);
     time=secs();finished=false;
     $("paSetup").hidden=true;$("paGame").hidden=false;$("paEnd").hidden=true;
     $("paStatus").textContent=hints[0];draw();
@@ -64,6 +66,7 @@
   });
   $("paLocal").addEventListener("click",()=>begin(shuffle(examples).slice(0,Math.max(4,Math.min(examples.length,Number($("paCount").value)||20)))));
   $("paGenerate").addEventListener("click",async()=>{
+    const request=++revision;
     const button=$("paGenerate");button.disabled=true;$("paSetupStatus").textContent="Preparando papelitos…";
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
     const amount=Math.max(4,Math.min(40,Number($("paCount").value)||20));
@@ -75,12 +78,14 @@
       const data=await response.json();
       if(response.ok&&Array.isArray(data.items))words=data.items.map(x=>x.word).filter(Boolean);
     }catch{}finally{clearTimeout(timeout);button.disabled=false;}
+    if(request!==revision)return;
     words=parse([...words,...shuffle(examples)].join("\n")).slice(0,amount);
     begin(words);
     if(!words.length)$("paSetupStatus").textContent="No se pudieron preparar papelitos.";
   });
   $("paHit").addEventListener("click",()=>{
-    if(finished||!inBowl.length||time===0)return;
+    if(!timer||finished||!inBowl.length)return;
+    if(Date.now()>=deadline)return tick();
     counter.score(1);inBowl.shift();
     if(!inBowl.length){
       pause();
@@ -93,24 +98,27 @@
         $("paEnd").textContent=winner+" · "+standings.map(p=>p.name+": "+p.score).join(" · ");
         $("paEnd").hidden=false;
       } else {
-        round++;inBowl=shuffle(deck);counter.next();time=secs();
+        paused=false;round++;inBowl=shuffle(deck);counter.next();time=secs();
         $("paStatus").textContent="Se repusieron los mismos "+deck.length+" papelitos. "+hints[round];
       }
     }
     draw();
   });
   $("paPass").addEventListener("click",()=>{
-    if(round!==1||inBowl.length<2)return;
+    if(!timer||round!==1||inBowl.length<2)return;
+    if(Date.now()>=deadline)return tick();
     inBowl.push(inBowl.shift());draw();
   });
   $("paStart").addEventListener("click",()=>{
     if(timer||finished||!time)return;
+    paused=false;$("paStatus").textContent=hints[round];
     deadline=Date.now()+time*1000;timer=setInterval(tick,180);draw();
   });
   $("paPause").addEventListener("click",pause);
   $("paNext").addEventListener("click",()=>{
     if(finished)return;
-    pause();counter.next();time=secs();$("paStatus").textContent=hints[round];draw();
+    if((timer||paused||!time)&&inBowl.length>1)inBowl.push(inBowl.shift());
+    pause();paused=false;counter.next();time=secs();$("paStatus").textContent=hints[round];draw();
   });
   $("paManage").addEventListener("click",()=>counter.open());
   counter.subscribe(draw);
@@ -119,5 +127,5 @@
     pause();$("paManual").value=deck.join("\n");updateManual();
     $("paGame").hidden=true;$("paSetup").hidden=false;$("paManual").focus();
   });
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&timer)tick();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer)pause();});
 })();

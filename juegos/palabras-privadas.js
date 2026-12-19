@@ -72,7 +72,7 @@
       original.value=entries.join("\n");
       original.dispatchEvent(new Event("input",{bubbles:true}));
       const key=id==="paManual"?"games-papelito-manual":
-        id==="chManual"?"games-charadas-custom":
+        id==="chManual"?"games-"+document.body.dataset.game+"-custom":
         id==="quickManual"?"games-custom-"+(document.body.dataset.quick||""):"";
       if(key)try{localStorage.setItem(key,original.value);}catch{}
     };
@@ -115,9 +115,10 @@
         items.append(li);
       });
     }
-    function commit(){
+    function commit(raw=input.value){
+      if(typeof raw!=="string")raw=input.value;
       if(!enabled)return false;
-      const values=parse(input.value);
+      const values=parse(raw);
       if(!values.length)return false;
       entries.push(...values);
       input.value="";
@@ -160,10 +161,9 @@
       const text=event.clipboardData?.getData("text")||"";
       if(!/\r|\n/.test(text))return;
       event.preventDefault();
-      input.value+=text;
-      commit();
+      commit(input.value.slice(0,input.selectionStart)+text+input.value.slice(input.selectionEnd));
     });
-    add.addEventListener("click",commit);
+    add.addEventListener("click",()=>commit());
     const apply=document.getElementById(applyId);
     apply?.addEventListener("click",()=>{if(enabled)commit();},{capture:true});
     document.addEventListener("visibilitychange",()=>{

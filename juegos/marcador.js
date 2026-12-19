@@ -111,8 +111,9 @@
       }
       if(action==="remove"){
         if(state.players.length<=1||!confirm("¿Quitar este participante del marcador?"))return;
+        const current=active().id;
         state.players=state.players.filter(x=>x.id!==id);
-        state.active=Math.min(state.active,state.players.length-1);
+        state.active=current===id?Math.min(state.active,state.players.length-1):state.players.findIndex(p=>p.id===current);
         notify();
       }
     }

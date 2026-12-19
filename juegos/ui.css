@@ -415,3 +415,42 @@
 .sc-dialog-footer #scSendOlympiad{flex:1}
 @media(max-width:500px){.sc-dialog-footer #scSendOlympiad{order:-1;flex:0 0 100%}}
 .oly-form .oly-check{display:flex;align-items:center}
+
+/* Controles compartidos */
+:root{--games-accent:#a7ff89}
+.wrap{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+.top,.top-right{min-width:0}
+.top-right{flex-wrap:wrap}
+.top-right .brand{white-space:normal;overflow-wrap:anywhere}
+.top .back,.top-right button,.smallbtn,.game-rules-close{min-height:44px}
+.top .back{display:inline-flex;align-items:center;flex-shrink:0}
+.top-right button,.game-rules-close{min-width:44px}
+:where(button,a,summary,input,select,textarea):focus-visible{outline:3px solid var(--games-accent);outline-offset:3px}
+button,a,summary{touch-action:manipulation}
+dialog{max-height:90dvh;overscroll-behavior:contain}
+body:has(dialog[open]){overflow:hidden}
+.credit{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;color:#b1bfd0;font-size:14px}
+.credit strong,.challenge-metrics .tag,.challenge-stage .tag{overflow-wrap:anywhere;max-width:100%}
+#chooseTwo[aria-pressed=true],#chooseThree[aria-pressed=true]{background:var(--games-accent);color:#12220e}
+.charades-clock,.challenge-time{font-variant-numeric:tabular-nums}
+.challenge-stage,.charades-stage{scroll-margin-top:12px}
+@media(max-width:600px){
+  .wrap{padding-top:10px}
+  .top{padding-bottom:10px;gap:6px}
+  .top-right{gap:6px}
+  .top:has(+ h1) .brand{display:none}
+  .wrap>h1{font-size:clamp(28px,8vw,38px);letter-spacing:-.04em;overflow-wrap:anywhere}
+  .panel{margin-top:14px}
+  .wrap input:not([type=checkbox],[type=radio]),.wrap textarea,.wrap select{font-size:16px}
+  .challenge-stage .stack>button:only-child,.challenge-stage .stack>button:first-child:has(+[hidden]){grid-column:1/-1}
+  .charades-controls,.challenge-controls{gap:8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .charades-word,.challenge-stage:not(.quick-presentation) .challenge-word{min-height:70px;padding-block:6px;font-size:clamp(32px,9vh,54px)}
+  .challenge-time,.charades-clock{font-size:42px;margin-block:6px}
+  .presenting .quick-presentation #quickWord{font-size:clamp(32px,12vh,80px)}
+  .presenting .quick-presentation #quickClock{font-size:18vh;margin:8px 0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+
+.source-actions>button:only-child{grid-column:1/-1}

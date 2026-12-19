@@ -31,10 +31,10 @@
         }
       }catch{}
     }
-    if(!st||!Array.isArray(st.scores)||st.scores.length!==2) st=initial;
+    if(!st||!Array.isArray(st.scores)||st.scores.length!==2) st={...initial,scores:[0,0],names:initial.names.slice()};
     st={...initial,...st};
     const history=[];
-    const snap=()=>{history.push(JSON.stringify(st));if(history.length>50)history.shift();};
+    const snap=()=>{history.push({state:JSON.stringify(st),word:window.ClaveDeck?.snapshot()});if(history.length>50)history.shift();};
     const persist=()=>{
       set(scopedKey,st);
       try{
@@ -54,7 +54,7 @@
       $("clMoon").disabled=st.rivalMoon||st.points!==6;
       $("clUndo").disabled=history.length===0;
     };
-    const nextRound=()=> {st.round++;st.points=6;st.moon=false;st.rivalMoon=false;};
+    const nextRound=()=> {window.ClaveDeck?.next();st.round++;st.points=6;st.moon=false;st.rivalMoon=false;};
     $("clMoon").addEventListener("change",()=> {
       snap();st.moon=$("clMoon").checked;persist();render();
       announce("clStatus",st.moon?"Disparar a la Luna: 8 puntos en juego.":"Puntuación normal reactivada.");
@@ -86,11 +86,11 @@
     });
     $("clUndo").addEventListener("click",()=> {
       if(!history.length)return;
-      st=JSON.parse(history.pop());persist();render();announce("clStatus","Última acción deshecha.");
+      const previous=history.pop();st=JSON.parse(previous.state);window.ClaveDeck?.restore(previous.word);persist();render();announce("clStatus","Última acción deshecha.");
     });
     $("clReset").addEventListener("click",()=> {
       if(!confirm("¿Reiniciar toda la puntuación de La clave es?"))return;
-      st={...initial,names:st.names.slice()};history.length=0;
+      st={...initial,scores:[0,0],names:st.names.slice()};history.length=0;
       persist();render();announce("clStatus","Partida reiniciada.");
     });
     document.querySelectorAll('[data-score^="cl:"]').forEach(b=>b.addEventListener("click",()=>{

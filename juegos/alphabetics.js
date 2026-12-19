@@ -3,7 +3,7 @@
   const letters = [..."ABCDEFGHIJKLMNÑOPQRSTUVWXYZ"];
   const bank=window.AlphabeticsBank;
   let start=0, items=[], index=0, correct=0, phase=1, time=30, lastScrolled=-1;
-  let timer=null, deadline=0, finished=false;
+  let revision=0,timer=null, deadline=0, finished=false;
   const storageKey="games-alphabetics-used-v1";
   let used={};
   try{used=JSON.parse(localStorage.getItem(storageKey)||"{}")||{}}catch{}
@@ -36,7 +36,7 @@
     });
   }
   function stop() {
-    if(timer){ time=Math.max(0,Math.ceil((deadline-Date.now())/1000));clearInterval(timer);timer=null; }
+    if(timer){ time=Math.max(0,(deadline-Date.now())/1000);clearInterval(timer);timer=null; }
   }
   function editGrid() {
     const editor=$("abEditor");editor.replaceChildren();
@@ -61,14 +61,14 @@
       });
       track.append(btn);
     });
-    $("abWord").textContent=finished?"Partida terminada":current()?.word||"";
-    $("abTime").textContent=clock(time);
+    $("abWord").textContent=finished?"Partida terminada":timer?current()?.word:"Todo listo";
+    $("abTime").textContent=clock(Math.ceil(time));
     $("abCount").textContent=correct+" de 10 aciertos";
     $("abPhase").textContent=finished?"Partida finalizada":phase===1?"Primera mitad · 30 segundos":"Segunda mitad · 30 segundos";
     const playable=!finished&&Boolean(current());
-    $("abHit").disabled=!playable;
-    $("abPass").disabled=!playable;
-    $("abReplace").disabled=!playable;
+    $("abHit").disabled=!playable||!timer;
+    $("abPass").disabled=!playable||!timer;
+    $("abReplace").disabled=!playable||!timer;
     $("abStart").disabled=Boolean(timer)||!playable||time===0;
     $("abPause").disabled=!timer;
     if(lastScrolled!==index){
@@ -91,11 +91,11 @@
       stop();
       if(phase===1){phase=2;time=30;$("abStart").textContent="Iniciar segunda mitad";status("Cambia de adivinador para los últimos 30 segundos.");}
       else {finished=true;status("Tiempo agotado: "+correct+" de 10 aciertos.");}
-    }
+    }else{ $("abTime").textContent=clock(Math.ceil(time));return; }
     draw();
   }
   function setRound(startAt,words){
-    stop();start=startAt;
+    revision++;stop();start=startAt;
     items=words.map(item=>({...item,status:"pending"}));
     index=0;correct=0;phase=1;time=30;finished=false;lastScrolled=-1;
     $("abStart").textContent="Iniciar 30 segundos";
@@ -104,19 +104,22 @@
   }
   $("abStart").addEventListener("click",()=>{
     if(timer||finished||!time)return;
-    deadline=Date.now()+time*1000;timer=setInterval(tick,180);draw();
+    revision++;deadline=Date.now()+time*1000;timer=setInterval(tick,180);draw();
   });
-  $("abPause").addEventListener("click",()=>{stop();draw();status("Reloj pausado.");});
+  $("abPause").addEventListener("click",()=>{if(Date.now()>=deadline)return tick();stop();draw();$("abStart").textContent="Reanudar";status("Reloj pausado.");});
   $("abHit").addEventListener("click",()=>{
-    if(finished)return;
+    if(finished||!timer)return;
+    if(Date.now()>=deadline)return tick();
     current().status="correct";correct++;next();
   });
   $("abPass").addEventListener("click",()=>{
-    if(finished)return;
+    if(finished||!timer)return;
+    if(Date.now()>=deadline)return tick();
     current().status="passed";next();
   });
   $("abReplace").addEventListener("click",()=>{
-    const item=current();if(!item||finished)return;
+    const item=current();if(!item||finished||!timer)return;
+    if(Date.now()>=deadline)return tick();
     const alternative=pick(item.letter,item.word);
     if(alternative){item.word=alternative;editGrid();draw();status("Palabra sustituida por otra con "+item.letter+".");}
     else {
@@ -138,6 +141,7 @@
     status("Tus diez palabras se guardaron para esta partida.");
   });
   $("abGenerate").addEventListener("click",async()=>{
+    const request=++revision;
     const btn=$("abGenerate");btn.disabled=true;
     const begin=chooseStart(),base=local(begin);
     status("Generando palabras…");
@@ -161,10 +165,11 @@
         }
       }
     }catch{}finally{clearTimeout(timeout);btn.disabled=false;}
+    if(request!==revision)return;
     setRound(begin,base);
     status("Palabras preparadas. Puedes editarlas antes de jugar.");
   });
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&timer)tick();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer)$("abPause").click();});
   const initial=chooseStart();
   setRound(initial,local(initial));
 })();

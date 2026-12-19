@@ -1,6 +1,9 @@
 (() => {
   const games=[
     ["contacto","Contacto","./contacto.html"],["cadena","Cadena silábica",""],
+    ["invertidas","Charadas invertidas","./invertidas.html"],
+    ["mescla","MESCLA","https://play.google.com/store/apps/details?id=com.gartic.mescla"],
+    ["amigos","Amigos de Mierda","https://amigos-de-mierda.mbckp-at.workers.dev/"],
     ["charadas","Charadas Pro Max","./charadas.html"],["clave","La clave es","./clave.html"],
     ["conecta","Conecta 8","https://conectaocho.mbckp-at.workers.dev"],
     ["ia","Lo dice la IA",""],["stop","Stop rodado","./stop.html"],

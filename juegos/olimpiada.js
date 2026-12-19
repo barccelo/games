@@ -181,7 +181,7 @@
         return `<label><span>${esc(findCompetitor(id)?.name||"Participante")}</span><input type="number" min="0" max="1000000" step="1" data-match-score="${esc(id)}" value="${entry?.rawScore??0}"></label>`;
       }).join("")}</div>
       <div class="oly-match-actions">
-        <button type="button" class="alt" data-match-action="import" data-id="${esc(m.id)}">Importar marcador</button>
+        ${href.startsWith(location.origin+"/")&& !["contacto","alphabetics"].includes(g.id)?`<button type="button" class="alt" data-match-action="import" data-id="${esc(m.id)}">Importar marcador</button>`:""}
         <button type="button" data-match-action="save" data-id="${esc(m.id)}">${status?"Guardar corrección":"Guardar puntuaciones"}</button>
         ${!status?`<button type="button" data-match-action="close" data-id="${esc(m.id)}">Confirmar resultado</button>`:""}
         <button type="button" class="alt" data-match-action="cancel" data-id="${esc(m.id)}">Cancelar</button>
@@ -214,9 +214,9 @@
   function importScore(m){
     if(!canEdit())return;
     let snapshot;
-    try{snapshot=JSON.parse((m.gameId==="clave"?localStorage.getItem("games-olimpiada:clave:"+m.id):null)||localStorage.getItem("games-score-v1:"+m.gameId+":match:"+m.id)||localStorage.getItem("games-score-v1:"+m.gameId)||"null");}catch{}
+    try{snapshot=JSON.parse((m.gameId==="clave"?localStorage.getItem("games-olimpiada:clave:"+m.id):null)||localStorage.getItem("games-score-v1:"+m.gameId+":match:"+m.id)||"null");}catch{}
     if(!snapshot||!Array.isArray(snapshot.players)||!snapshot.players.length){
-      notify("No hay marcador de este juego guardado en este navegador.");return;
+      notify("No hay marcador de esta prueba guardado en este navegador.");return;
     }
     let count=0;
     const inputs=[...document.querySelectorAll('[data-match="'+m.id+'"] [data-match-score]')];
@@ -443,9 +443,9 @@
       if(params.get("partida")){
         navigate("pruebas");
         const match=findMatch(params.get("partida"));
-        if(match&&canEdit()){
+        if(match&&match.status!=="closed"&&canEdit()){
           editMatch=match.id;matches();
-          if(params.get("import"))importScore(match);
+          if(params.get("import")===match.gameId)importScore(match);
         }
       }
     }else render(true);
