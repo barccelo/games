@@ -4,24 +4,21 @@
   const bank=window.AlphabeticsBank;
   let start=0, items=[], index=0, correct=0, phase=1, time=30, lastScrolled=-1;
   let revision=0,timer=null, deadline=0, finished=false;
-  const storageKey="games-alphabetics-used-v1";
-  let used={};
-  try{used=JSON.parse(localStorage.getItem(storageKey)||"{}")||{}}catch{}
-  const storeUsed=()=>{try{localStorage.setItem(storageKey,JSON.stringify(used))}catch{}};
+  const history=Mazo.deck("alphabetics");
   function pick(letter,avoid=""){
-    const pool=bank[letter],seen=new Set(used[letter]||[]);
-    let available=pool.filter(w=>!seen.has(w)&&w!==avoid);
-    if(!available.length){used[letter]=[];available=pool.filter(w=>w!==avoid);}
-    if(!available.length)available=pool;
-    const word=available[Math.floor(Math.random()*available.length)];
-    used[letter]=[...(used[letter]||[]),word].slice(-pool.length);
-    storeUsed();
-    return word;
+    return history.fresh(Mazo.mix(bank[letter].filter(w=>w!==avoid)),1)[0]||"";
   }
   const first = word => {
     const ch=word.trim().charAt(0).toLocaleUpperCase("es");
     return ch==="Ñ"?"Ñ":ch.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   };
+  for(const word of window.Vocabulario){
+    if(!word.includes(" ")&&bank[first(word)])bank[first(word)].push(word.toLocaleUpperCase("es"));
+  }
+  const recycle=document.createElement("button");
+  recycle.className="alt";recycle.hidden=true;recycle.textContent="Reiniciar historial de palabras";
+  $("abStatus").after(recycle);
+  recycle.addEventListener("click",()=>{if(history.reset())setRound(start,local(start));});
   const clock = n => "00:"+String(Math.max(0,n)).padStart(2,"0");
   const current = () => items[index];
   const status = str => { $("abStatus").textContent=str; };
@@ -65,7 +62,7 @@
     $("abTime").textContent=clock(Math.ceil(time));
     $("abCount").textContent=correct+" de 10 aciertos";
     $("abPhase").textContent=finished?"Partida finalizada":phase===1?"Primera mitad · 30 segundos":"Segunda mitad · 30 segundos";
-    const playable=!finished&&Boolean(current());
+    const playable=!finished&&Boolean(current())&&items.every(x=>x.word);
     $("abHit").disabled=!playable||!timer;
     $("abPass").disabled=!playable||!timer;
     $("abReplace").disabled=!playable||!timer;
@@ -99,7 +96,11 @@
     items=words.map(item=>({...item,status:"pending"}));
     index=0;correct=0;phase=1;time=30;finished=false;lastScrolled=-1;
     $("abStart").textContent="Iniciar 30 segundos";
+    const missing=items.filter(x=>!x.word).map(x=>x.letter);
+    recycle.hidden=!missing.length;
+    history.mark(...items.map(x=>x.word));
     editGrid();draw();
+    if(missing.length){status("Faltan palabras nuevas con "+missing.join(", ")+". Escríbelas en Configuración o reinicia el historial.");return;}
     status("Recorrido listo: "+items[0].letter+" a "+items[9].letter+".");
   }
   $("abStart").addEventListener("click",()=>{
@@ -121,7 +122,7 @@
     const item=current();if(!item||finished||!timer)return;
     if(Date.now()>=deadline)return tick();
     const alternative=pick(item.letter,item.word);
-    if(alternative){item.word=alternative;editGrid();draw();status("Palabra sustituida por otra con "+item.letter+".");}
+    if(alternative){history.mark(alternative);item.word=alternative;editGrid();draw();status("Palabra sustituida por otra con "+item.letter+".");}
     else {
       $("abOptions").open=true;
       status("Escribe una nueva palabra con "+item.letter+" en la preparación.");
@@ -131,6 +132,7 @@
   $("abSave").addEventListener("click",()=>{
     const values=[...$("abEditor").querySelectorAll("input")].map(input=>input.value.trim().toLocaleUpperCase("es"));
     for(let i=0;i<10;i++){
+      if(values[i]!==items[i].word&&history.used(values[i])){status("Ya se utilizó esa palabra con "+items[i].letter+".");return;}
       if(!values[i]||first(values[i])!==items[i].letter){
         status("La palabra "+(i+1)+" debe empezar por "+items[i].letter+".");
         $("abEditor").querySelectorAll("input")[i].focus();return;
@@ -138,7 +140,7 @@
     }
     setRound(start,items.map((item,i)=>({...item,word:values[i]})));
     $("abOptions").open=false;
-    status("Tus diez palabras se guardaron para esta partida.");
+    if(recycle.hidden)status("Tus diez palabras se guardaron para esta partida.");
   });
   $("abGenerate").addEventListener("click",async()=>{
     const request=++revision;
@@ -156,18 +158,14 @@
           const match=data.items.find(x=>x&&typeof x.word==="string"&&first(x.word)===item.letter);
           if(match){
             const candidate=match.word.trim().toLocaleUpperCase("es");
-            if(!(used[item.letter]||[]).includes(candidate)){
-              item.word=candidate;
-              used[item.letter]=[...(used[item.letter]||[]),candidate].slice(-bank[item.letter].length);
-              storeUsed();
-            }
+            if(!history.used(candidate))item.word=candidate;
           }
         }
       }
     }catch{}finally{clearTimeout(timeout);btn.disabled=false;}
     if(request!==revision)return;
     setRound(begin,base);
-    status("Palabras preparadas. Puedes editarlas antes de jugar.");
+    if(recycle.hidden)status("Palabras preparadas. Puedes editarlas antes de jugar.");
   });
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer)$("abPause").click();});
   const initial=chooseStart();

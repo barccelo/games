@@ -5,6 +5,7 @@
   const ready=game==="invertidas"?"El equipo mira la pantalla. Quien adivina se pone de espaldas.":"Solo quien hace la mímica debe mirar la pantalla.";
   let custom=null, revision=0, paused=false;
   const api="https://games-gemini.mbckp-at.workers.dev";
+  const history=Mazo.deck(game);
   const bank=window.CharadesBank;
   const int=(v,fallback,min,max)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,Math.floor(Number(v)))):fallback;
   const chosenCount=()=>int($("chCount").value,10,1,15);
@@ -15,14 +16,26 @@
   };
   const fromBank=category=>{
     const entries=category&&bank[category]?bank[category]:Object.values(bank).flat();
-    return [...new Set(shuffle(entries))];
+    return history.fresh(shuffle(entries));
   };
   let words=[],position=0,duration=60,remaining=60,timer=null,endsAt=0,round=1;
   try{round=Math.max(1,Number(sessionStorage.getItem(turnKey))||1)}catch{}
   const persistRound=()=>{try{sessionStorage.setItem(turnKey,String(round))}catch{}};
   const counter=window.ScoreCounter.mount({
     game,inlineId:"chScoreboard",defaults:["Equipo A","Equipo B"],
-    mode:"teams",onChange:()=>render()
+    mode:"teams"
+  });
+  let active=counter.active().id;
+  counter.subscribe(()=>{
+    const changed=active!==counter.active().id;
+    active=counter.active().id;
+    if(changed&&(timer||paused||!remaining)){
+      pause();paused=false;remaining=duration;
+      if(position<words.length)position++;
+      if(position>=words.length)refill();
+      if(words.length)notice(ready);
+    }
+    render();
   });
   function render(){
     $("chWord").textContent=timer?words[position]:position>=words.length?"Fin de la tanda":!remaining?"Tiempo agotado":paused?"Pausa":"Todo listo";
@@ -47,7 +60,8 @@
     else $("chClock").textContent=clock(Math.ceil(remaining));
   }
   function nextWord(){
-    position++;
+    do{position++;}while(position<words.length&&history.used(words[position]));
+    if(position<words.length)history.mark(words[position]);
     if(position===words.length){
       pause();
       notice("Terminaste las "+words.length+" palabras. Pulsa Siguiente turno para continuar.");
@@ -60,14 +74,28 @@
     pause();const seen=new Set();words=[];
     for(const item of list){
       const word=String(typeof item==="string"?item:item?.word||"").trim();
-      const key=word.toLocaleLowerCase("es");
-      if(word&&!seen.has(key)){seen.add(key);words.push(word);}
+      const key=Mazo.key(word);
+      if(key&&!history.used(word)&&!seen.has(key)){seen.add(key);words.push(word);}
     }
-    custom=own?[...words]:null;position=0;paused=false;remaining=duration;render();
-    notice(words.length+" palabras preparadas. "+ready);
+    custom=own?[...list]:null;position=0;paused=false;remaining=duration;render();
+    $("chRecycle").hidden=!!words.length;
+    notice(words.length?words.length+" palabras preparadas. "+ready:"No quedan palabras nuevas. Añade más, cambia de categoría o reinicia el historial.");
+  }
+  $("chRecycle").addEventListener("click",()=>{
+    if(history.reset())load(custom?shuffle(custom):fromBank($("chCategory").value).slice(0,chosenCount()),!!custom);
+  });
+  function refill(){
+    if(custom)load(shuffle(custom),true);
+    else load(fromBank($("chCategory").value).slice(0,chosenCount()));
   }
   $("chStart").addEventListener("click",()=>{
     if(timer||remaining<=0||!words[position])return;
+    if(!paused){
+      while(position<words.length&&history.used(words[position]))position++;
+      if(!words[position])refill();
+      if(!words[position])return;
+      history.mark(words[position]);
+    }
     revision++;paused=false;endsAt=Date.now()+remaining*1000;timer=setInterval(tick,200);
     notice(game==="invertidas"?"Indica movimientos sin decir la respuesta.":"Haz mímica sin hablar.");render();
   });
@@ -82,12 +110,10 @@
   $("chNext").addEventListener("click",()=>{
     revision++;
     if((timer||paused||!remaining)&&position<words.length)position++;
-    pause();paused=false;counter.next();round++;persistRound();
-    duration=int($("chDuration").value,60,10,600);remaining=duration;
-    if(position>=words.length){
-      if(custom)load(shuffle(custom),true);
-      else load(fromBank($("chCategory").value).slice(0,chosenCount()));
-    }
+    pause();paused=false;duration=int($("chDuration").value,60,10,600);remaining=duration;
+    counter.next();round++;persistRound();
+    if(position>=words.length)refill();
+    if(!words.length)return;
     notice("Turno de "+counter.active().name+". "+ready);render();
   });
   $("chManage").addEventListener("click",()=>counter.open());
@@ -98,7 +124,7 @@
   });
   $("chReset").addEventListener("click",()=>{
     if(counter.reset()){
-      revision++;pause();paused=false;round=1;position=0;remaining=duration;persistRound();
+      revision++;pause();paused=false;round=1;remaining=duration;persistRound();refill();if(!words.length)return;
       render();notice("Marcador reiniciado.");
     }
   });
@@ -121,14 +147,14 @@
     const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),25000);
     try{
       const response=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({mode:"charadas",count:requestCount,category,level:$("chLevel").value,exclude:custom?[]:words.slice(-15)}),signal:ctrl.signal});
+        body:JSON.stringify({mode:"charadas",count:requestCount,category,level:$("chLevel").value,exclude:[]}),signal:ctrl.signal});
       const data=await response.json();
       if(!response.ok||!Array.isArray(data.items))throw Error("Contenido no disponible");
       const generated=[],seen=new Set();
       for(const item of [...data.items,...fallback]){
         const word=String(typeof item==="string"?item:item?.word||"").trim();
-        const key=word.toLocaleLowerCase("es");
-        if(word&&!seen.has(key)){seen.add(key);generated.push(word);}
+        const key=Mazo.key(word);
+        if(key&&!history.used(word)&&!seen.has(key)){seen.add(key);generated.push(word);}
         if(generated.length>=requestCount)break;
       }
       if(request!==revision)return;
@@ -136,7 +162,7 @@
     }catch{
       if(request!==revision)return;
       $("chSettings").open=false;load(fallback.slice(0,requestCount));
-      notice("Se usaron palabras incluidas. Puedes seguir jugando.");
+      if(words.length)notice("Se usaron palabras incluidas. Puedes seguir jugando.");
     }finally{clearTimeout(timeout);button.disabled=false;}
   });
   duration=int($("chDuration").value,60,10,600);remaining=duration;

@@ -3,33 +3,58 @@
   const mode=document.body.dataset.quick;
   const hasTimer=mode!=="cancion";
   const counter=window.ScoreCounter.mount({game:mode,inlineId:"gameScoreboard",defaults:["Equipo A","Equipo B"]});
+  const history=Mazo.deck(mode);
+  let own=null;
+  const recycle=document.createElement("button");
+  recycle.className="alt";recycle.textContent="Reiniciar historial de palabras";
+  $("quickStatus").after(recycle);
   let pool=GameWords.local(mode,mode==="stop"?5:mode==="cancion"?100:12);
   let revision=0;
-  let index=0,previousLetter="",time=mode==="antifaz"?10:60,timer=null,deadline=0;
+  let letters=[],previousLetter="",time=mode==="antifaz"?10:60,timer=null,deadline=0;
   const length=()=>mode==="antifaz"?10:document.getElementById("quickDuration")
     ?Math.max(10,Math.min(600,Math.floor(Number($("quickDuration").value))||60)):60;
   const format=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   const notice=s=>{if($("quickStatus"))$("quickStatus").textContent=s;};
   function letter(){
     const alphabet="ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
-    let next;
-    do{next=alphabet[Math.floor(Math.random()*alphabet.length)];}while(next===previousLetter);
+    if(!letters.length){
+      letters=Mazo.mix(alphabet);
+      if(letters.at(-1)===previousLetter)letters.unshift(letters.pop());
+    }
+    const next=letters.pop();
     previousLetter=next;
     $("stopLetter").textContent=next;
   }
+  function select(items){
+    pool=history.fresh(items);
+    recycle.hidden=!!pool.length;
+    $("quickNext").disabled=!pool.length;
+    if(!pool.length){
+      if(document.body.classList.contains("presenting"))$("quickExit").click();
+      notice("No quedan opciones nuevas. Añade más o reinicia el historial.");
+      return;
+    }
+    if(mode==="stop")history.mark(...pool.map(item=>item.word));
+    else history.mark(pool[0].word);
+  }
+  recycle.addEventListener("click",()=>{
+    if(!history.reset())return;
+    notice("");time=length();
+    select(own||GameWords.local(mode,mode==="stop"?5:12));render();
+  });
   function render(){
     if(mode==="stop"){
       const list=$("stopCategories");list.replaceChildren();
       for(const item of pool){const li=document.createElement("li");li.textContent=item.word;list.append(li);}
     } else {
-      $("quickWord").textContent=pool[index]?.word||"Prepara la partida";
+      $("quickWord").textContent=pool[0]?.word||"Lista terminada";
     }
     $("quickClock") && ($("quickClock").textContent=format(Math.ceil(time)));
     if($("quickStart"))$("quickStart").textContent=(!timer&&time>0&&time<length())?"Reanudar":"Iniciar turno";
-    if($("quickHit"))$("quickHit").disabled=!timer;
+    if($("quickHit"))$("quickHit").disabled=!timer||!pool.length;
     if($("quickTeam"))$("quickTeam").textContent=counter.active().name;
     if($("quickHits"))$("quickHits").textContent=counter.get().players.reduce((sum,p)=>sum+p.score,0);
-    if($("quickStart"))$("quickStart").disabled=Boolean(timer)||time===0;
+    if($("quickStart"))$("quickStart").disabled=Boolean(timer)||time===0||!pool.length;
     if($("quickPause"))$("quickPause").disabled=!timer;
   }
   function pause(){
@@ -45,19 +70,17 @@
     revision++;notice("");
     pause();
     if(mode==="stop")letter();
-    else if(pool.length){const last=pool[index].word;
-      index=(index+1)%pool.length;
-      if(index===0){
-        pool=GameWords.mix(pool);
-        if(pool.length>1&&pool[0].word===last)pool.push(pool.shift());
-      }}
+    else{
+      const pending=history.fresh(pool.slice(1));
+      select(pending.length||own?pending:GameWords.local(mode,mode==="cancion"?100:12));
+    }
     time=length();render();
   }
   $("changeTeam")?.addEventListener("click",()=>counter.next());
   $("quickNext").addEventListener("click",next);
   if(hasTimer){
     $("quickStart").addEventListener("click",()=>{
-      if(timer||time===0)return;
+      if(timer||time===0||!pool.length)return;
       revision++;notice("");deadline=Date.now()+time*1000;timer=setInterval(tick,180);render();
     });
     $("quickPause").addEventListener("click",()=>Date.now()>=deadline?tick():pause());
@@ -86,25 +109,32 @@
     const values=[...new Set(manual.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
     if(!values.length){manualStatus.textContent="Escribe al menos una "+(["stop","dobles"].includes(mode)?"categoría.":"palabra.");return;}
     try{localStorage.setItem(key,values.join("\n"));}catch{}
-    revision++;notice("");pause();pool=values.map(word=>({word,category:"",clue:""}));index=0;time=length();
+    revision++;notice("");pause();own=values.map(word=>({word,category:"",clue:""}));select(own);time=length();
     if(mode==="stop")letter();
     render();$("quickSettings").open=false;document.querySelector(".challenge-stage").scrollIntoView({block:"start"});manualStatus.textContent="Contenido personalizado cargado.";
   });
-  $("quickGenerate").addEventListener("click",async()=>{
+  if(mode!=="cancion"){
+    const ai=document.createElement("button");
+    ai.className="alt smallbtn";ai.type="button";ai.textContent="Generar con IA";
+    $("quickSettings").append(ai);
+    ai.addEventListener("click",()=>generate(true,ai));
+  }
+  $("quickGenerate").addEventListener("click",()=>generate(false,$("quickGenerate")));
+  async function generate(useAI,button){
     pause();const request=++revision;
-    const button=$("quickGenerate");button.disabled=true;
+    button.disabled=true;
     notice("Preparando contenido…");
-    const answer=mode==="cancion"
-      ?{items:GameWords.local("cancion",100),offline:true}
+    const answer=!useAI
+      ?{items:GameWords.local(mode,mode==="stop"?5:mode==="cancion"?100:12),offline:false}
       :await GameWords.prepare(mode,mode==="stop"?5:12);
     button.disabled=false;
     if(request!==revision)return;
     pause();
-    pool=answer.items;index=0;time=length();
+    own=null;select(answer.items);time=length();
     if(mode==="stop")letter();
     render();
-    notice(answer.offline?"Se utilizaron las palabras incluidas.":"Nueva ronda preparada.");
-  });
+    if(pool.length)notice(answer.offline?"Se utilizaron las palabras incluidas.":"Nueva ronda preparada.");
+  }
   if(mode==="prohibida"){
     const stage=$("quickStage");
     const close=()=>{
@@ -112,12 +142,14 @@
       if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
     };
     $("quickFull").addEventListener("click",()=>{
+      if(!pool.length)return;
       document.body.classList.add("presenting");
       stage.requestFullscreen?.().catch(()=>{});
     });
     $("quickExit").addEventListener("click",event=>{event.stopPropagation();close();});
     stage.addEventListener("click",event=>{
       if(!document.body.classList.contains("presenting")||event.target.closest("#quickExit"))return;
+      if(!pool.length)return close();
       if(timer)pause();
       else if(!time){next();}
       else if(time){revision++;notice("");deadline=Date.now()+time*1000;timer=setInterval(tick,180);render();}
@@ -127,7 +159,14 @@
       if(!document.fullscreenElement)document.body.classList.remove("presenting");
     });
   }
+  select(pool);
   if(mode==="stop")letter();
   render();
-  counter.subscribe(render);
+  let active=counter.active().id;
+  counter.subscribe(()=>{
+    const changed=counter.active().id!==active;
+    active=counter.active().id;
+    if(changed&&pool.length&&["antifaz","prohibida","dobles"].includes(mode))next();
+    else render();
+  });
 })();

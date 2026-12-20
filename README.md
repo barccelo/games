@@ -18,7 +18,7 @@ El preparador de roscos tiene una pantalla de consulta por letra, independiente 
 
 El catálogo reúne 24 juegos. Las tarjetas, los filtros y las reglas se construyen desde catalogo.js. Olimpiada mantiene su selector en juegos/olimpiada-core.js.
 
-- [Charadas invertidas](juegos/invertidas.html) comparte el reloj de Charadas y tiene su propio marcador, borrador y banco de 72 conceptos. El equipo da instrucciones de movimiento a quien adivina de espaldas a la pantalla.
+- [Charadas invertidas](juegos/invertidas.html) comparte el reloj de Charadas y tiene su propio marcador, borrador y banco de 711 conceptos. El equipo da instrucciones de movimiento a quien adivina de espaldas a la pantalla.
 - [MESCLA](https://play.google.com/store/apps/details?id=com.gartic.mescla) se abre desde Google Play en Android.
 - [Amigos de Mierda](https://amigos-de-mierda.mbckp-at.workers.dev/) utiliza la entrada pública del juego. Los resultados de ambos juegos externos se anotan manualmente en Olimpiada.
 
@@ -35,7 +35,7 @@ El Worker está en `gemini-worker/`. Consulta su README para despliegue, límite
 ## Pantallas de apoyo
 
 - **Contacto:** el Guardián escribe una palabra y puede mostrarla mientras la introduce. Durante la partida se controlan las letras reveladas, el tiempo y los contactos bloqueados.
-- **Charadas Pro Max:** tres categorías, 401 entradas categorizadas, entrada de palabras propias, mímica durante un máximo de 60 segundos y marcador de dos equipos.
+- **Charadas Pro Max** incluye 1.428 propuestas en ocho categorías, listas propias, reloj y marcador configurable.
 - **Papelito:** los participantes preparan los papelitos antes de jugar; el mismo conjunto se utiliza en las tres rondas (descripción libre, una palabra y mímica), con turnos de un minuto y puntuación acumulada.
 - **Alphabetics:** 644 palabras incluidas, selección con historial para reducir repeticiones y diez casillas horizontales, inicio aleatorio o desde A, dos fases de 30 segundos, pasar, sustituir y editar las diez palabras.
 - **Palabra prohibida:** modo de pantalla completa que deja la palabra y el tiempo visibles; tocar durante la presentación inicia o pausa el reloj.
@@ -69,3 +69,13 @@ En Papelito, Charadas Pro Max, Charadas invertidas, Adivina la canción, Palabra
 En Alphabetics, el preparador de Pasapalabras y La clave es existe el interruptor equivalente para sus campos individuales: el contenido se oculta al perder el foco o avanzar con Enter y puede verse temporalmente mediante el ojo.
 
 Este modo proporciona **ocultación visual**, no cifrado: los valores existen en el navegador para que el juego pueda utilizarlos. Contacto conserva su propia entrada secreta, ya protegida con campo de contraseña y ojo.
+
+## Palabras sin repetir
+
+En cada juego, los equipos comparten un historial local en el mismo navegador. Cambiar de turno, recargar o reiniciar el marcador conserva las palabras usadas. Las propuestas de IA y las listas propias pasan por el mismo filtro. Se ignoran las diferencias de mayúsculas, acentos y espacios, conservando la ñ. Se comparan palabras y frases completas, no significados.
+
+Charadas consume cada propuesta al mostrarla, aunque se pase o se agote el tiempo. Al agotar una lista se puede añadir contenido, cambiar de categoría o reiniciar el historial con confirmación. El banco común contiene 2.397 entradas. La IA es opcional.
+
+Papelito reutiliza el mismo conjunto durante sus tres rondas y devuelve al recipiente los papelitos pendientes. Alphabetics conserva las letras pasadas en su recorrido. En La clave es, los dos equipos compiten por la misma clave hasta que termina la ronda. Contacto avisa antes de aceptar una palabra repetida.
+
+El historial no se sincroniza entre teléfonos. Si el navegador impide guardar datos, la protección dura mientras la página siga abierta.

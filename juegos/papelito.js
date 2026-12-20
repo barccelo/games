@@ -1,6 +1,7 @@
 (() => {
   const $=id=>document.getElementById(id);
-  const examples=["Astronauta","Pingüino","Pirata","Ascensor","Microscopio","Volcán","Dragón",
+  const history=Mazo.deck("papelito");
+  const examples=[...window.Vocabulario,"Astronauta","Pingüino","Pirata","Ascensor","Microscopio","Volcán","Dragón",
     "Arcoíris","Brújula","Bailarín","Mimo","Rey","Paraguas","Bicicleta","Superhéroe",
     "Mariposa","Helicóptero","Magia","Cocodrilo","Futbolista","Biblioteca","Robots",
     "Cámara","Tortuga","Piano","Castillo","Caracol","Detective","Guante","Cohete",
@@ -50,21 +51,26 @@
     else $("paTime").textContent=format(Math.ceil(time));
   }
   function begin(list){
-    const chosen=parse(list.join("\n"));
-    if(chosen.length<4){$("paSetupStatus").textContent="Necesitas al menos cuatro papelitos diferentes.";return;}
+    const chosen=history.fresh(list);
+    if(chosen.length<4){$("paSetupStatus").textContent="Necesitas cuatro papelitos nuevos. Agrega más o reinicia el historial.";return;}
+    $("paSetupStatus").textContent="";history.mark(...chosen);
     pause();
     revision++;paused=false;deck=chosen;inBowl=shuffle(deck);round=0;counter.reset(false);
     time=secs();finished=false;
     $("paSetup").hidden=true;$("paGame").hidden=false;$("paEnd").hidden=true;
     $("paStatus").textContent=hints[0];draw();
   }
+  const recycle=document.createElement("button");
+  recycle.className="alt smallbtn";recycle.textContent="Reiniciar historial de papelitos";
+  recycle.addEventListener("click",()=>{if(history.reset())$("paSetupStatus").textContent="Historial reiniciado.";});
+  $("paSetupStatus").after(recycle);
   $("paOwn").addEventListener("click",()=>{
     const words=parse($("paManual").value);
     if(words.length<4){$("paSetupStatus").textContent="Escribe al menos cuatro papelitos, uno por línea.";return;}
     try{localStorage.setItem("games-papelito-manual",words.join("\n"));}catch{}
     begin(words);
   });
-  $("paLocal").addEventListener("click",()=>begin(shuffle(examples).slice(0,Math.max(4,Math.min(examples.length,Number($("paCount").value)||20)))));
+  $("paLocal").addEventListener("click",()=>begin(history.fresh(shuffle(examples)).slice(0,Math.max(4,Math.min(examples.length,Number($("paCount").value)||20)))));
   $("paGenerate").addEventListener("click",async()=>{
     const request=++revision;
     const button=$("paGenerate");button.disabled=true;$("paSetupStatus").textContent="Preparando papelitos…";
@@ -79,9 +85,9 @@
       if(response.ok&&Array.isArray(data.items))words=data.items.map(x=>x.word).filter(Boolean);
     }catch{}finally{clearTimeout(timeout);button.disabled=false;}
     if(request!==revision)return;
-    words=parse([...words,...shuffle(examples)].join("\n")).slice(0,amount);
+    words=history.fresh([...words,...shuffle(examples)],amount);
     begin(words);
-    if(!words.length)$("paSetupStatus").textContent="No se pudieron preparar papelitos.";
+
   });
   $("paHit").addEventListener("click",()=>{
     if(!timer||finished||!inBowl.length)return;

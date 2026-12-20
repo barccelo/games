@@ -2,14 +2,21 @@
   const kind = document.body.dataset.duel;
   const first = document.getElementById("first");
   const second = document.getElementById("second");
-  const examples = ["CASA","LIBRO","RELOJ","MESA","TREN","CARACOL","ÁRBOL","NUBE","LIMÓN","HELADO","GATO","ESCUELA","PAPEL","FLOR","PLATO","LÁPIZ","SOL","OVEJA","TIGRE","BICICLETA","ZAPATO","JARDÍN"];
+  const examples=kind==="letras"?[...new Set(window.Vocabulario.filter(w=>/^[a-záéíóúüñ]+$/i.test(w))
+    .map(w=>Mazo.key(w).toUpperCase()).map(w=>w[0]+w.at(-1)))]:[];
   const pick = n => Math.floor(Math.random() * n);
   let previous = "";
   function next() {
     let a,b,key;
     do {
       if(kind === "letras"){
-        const word = examples[pick(examples.length)];
+        const history=Mazo.deck("letras");
+        let [word]=history.fresh(Mazo.mix(examples),1);
+        if(!word){
+          if(!history.reset())return;
+          word=Mazo.mix(examples).find(w=>w[0]+":"+w[1]!==previous);
+        }
+        history.mark(word);
         a=word[0];b=word[word.length-1];
       } else {
         a=pick(99)+1;b=pick(99)+1;

@@ -103,6 +103,9 @@
     }
     pause();
     clearPeek();
+    const history=Mazo.deck("contacto");
+    if(history.used(value)&&!confirm("Esta palabra ya se usó. ¿Quieres repetirla de todas formas?"))return;
+    history.mark(value);
     word=value;
     shown=new Set([0]);
     autoCompleted=false;
