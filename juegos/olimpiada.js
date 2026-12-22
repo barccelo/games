@@ -328,6 +328,7 @@
     render(true);notify("Configuración guardada.");
   }
   function jsonDownload(name,value,type){
+    if(window.GamesExport){window.GamesExport.save(name,value);return;}
     const blob=new Blob([value],{type:type||"application/json"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download=name;a.click();

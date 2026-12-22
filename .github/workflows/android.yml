@@ -1,0 +1,90 @@
+name: Games Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml', 'juegos/**', 'basta/**', 'index.html', 'styles.css', 'catalogo.js']
+permissions:
+  contents: read
+concurrency:
+  group: games-android
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compilar aplicación y empaquetar los juegos locales
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME/platforms/android-35/android.jar"
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -f "$SDK" || ! -f "$TOOLS/d8" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          mkdir -p out/{classes,dex,assets}
+          cp -R juegos basta index.html styles.css catalogo.js out/assets/
+          find out/assets -type f -name '*.js' -print0 | xargs -0 -n 1 node --check
+          "$TOOLS/aapt2" compile --dir android/res -o out/res.zip
+          "$TOOLS/aapt2" link -I "$SDK" --manifest android/AndroidManifest.xml -A out/assets -o out/base.apk out/res.zip
+          javac -source 8 -target 8 -bootclasspath "$SDK" -d out/classes android/MainActivity.java
+          jar cf out/classes.jar -C out/classes .
+          "$TOOLS/d8" --min-api 26 --lib "$SDK" --output out/dex out/classes.jar
+          (cd out/dex && zip -q ../base.apk classes.dex)
+          "$TOOLS/zipalign" -f 4 out/base.apk out/Games-unsigned.apk
+          "$TOOLS/aapt" dump badging out/Games-unsigned.apk | sed -n '1,6p'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Games-build
+          path: out/Games-unsigned.apk
+          retention-days: 3
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Games-build
+      - name: Firmar y comprobar certificado
+        id: sign
+        env:
+          BUNDLE: ${{ secrets.GAMES_SIGNING_BUNDLE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BUNDLE" ]]; then
+            echo "::warning::Falta GAMES_SIGNING_BUNDLE. Publicación pendiente."
+            exit 0
+          fi
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          umask 077
+          KEY="$RUNNER_TEMP/games.p12"
+          trap 'rm -f "$KEY"' EXIT
+          export PASS="${BUNDLE%%:*}"
+          printf '%s' "${BUNDLE#*:}" | tr -d '[:space:]' | base64 -d > "$KEY"
+          "$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias games --ks-pass env:PASS --key-pass env:PASS --out Games.apk Games-unsigned.apk
+          "$TOOLS/apksigner" verify --print-certs Games.apk | grep -F 'certificate SHA-256 digest: 26b72ba9f278ac5f1a2a93d7167c5a6b26ebcacbc6b7faee2c879f26848a6e82'
+          VERSION=$("$TOOLS/aapt" dump badging Games.apk | sed -n "s/^package: name='com.barccelo.games' .*versionName='\([^']*\)'.*/\1/p")
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Publicar APK para Obtainium
+        if: steps.sign.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.sign.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Versión ya publicada. Incrementa versionCode y versionName para la siguiente."
+            exit 0
+          fi
+          gh release create "$TAG" Games.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Games $TAG" --notes "Catálogo, juegos locales y Basta para Android. Actualizable con Obtainium."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx Games.apk
