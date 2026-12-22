@@ -6,7 +6,7 @@
   const recycle=document.createElement("button");
   recycle.className="alt";recycle.textContent="Reiniciar historial de palabras";
   $("clWordStatus").after(recycle);
-  recycle.addEventListener("click",()=>{if(history.reset())$("clLocalWord").click();});
+  recycle.addEventListener("click",async ()=>{if(await history.reset())$("clLocalWord").click();});
   function render(){
     const empty=!words[position];
     recycle.hidden=!empty;

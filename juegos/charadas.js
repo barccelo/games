@@ -82,8 +82,8 @@
     $("chRecycle").hidden=!!words.length;
     notice(words.length?words.length+" palabras preparadas. "+ready:"No quedan palabras nuevas. Añade más, cambia de categoría o reinicia el historial.");
   }
-  $("chRecycle").addEventListener("click",()=>{
-    if(history.reset())load(custom?shuffle(custom):fromBank($("chCategory").value).slice(0,chosenCount()),!!custom);
+  $("chRecycle").addEventListener("click",async ()=>{
+    if(await history.reset())load(custom?shuffle(custom):fromBank($("chCategory").value).slice(0,chosenCount()),!!custom);
   });
   function refill(){
     if(custom)load(shuffle(custom),true);
@@ -123,8 +123,8 @@
     duration=int($("chDuration").value,60,10,600);$("chDuration").value=duration;
     if(!timer&&!paused&&remaining)remaining=duration;render();
   });
-  $("chReset").addEventListener("click",()=>{
-    if(counter.reset()){
+  $("chReset").addEventListener("click",async ()=>{
+    if(await counter.reset()){
       revision++;pause();paused=false;round=1;remaining=duration;persistRound();refill();if(!words.length)return;
       render();notice("Marcador reiniciado.");
     }

@@ -27,7 +27,7 @@ const games=[
 const $ = id => document.getElementById(id);
 const labels={assist:"Con teléfono",guide:"Solo reglas",external:"En línea",android:"Android"};
 const route=g=>g.url || (g.type==="assist"?"./juegos/"+g.id+".html":"");
-const action=g=>g.type==="android"?"Google Play ↗":g.type==="external"?"Abrir ↗":"Jugar";
+const action=g=>g.type==="android"?"Google Play":g.type==="external"?"Abrir":"Jugar";
 const normalize=s=>s.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const icons={
   "invertidas": "M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 6l5 5h8l5-5M12 11v4l-6 6m6-6 6 6",
@@ -85,6 +85,7 @@ const cards=games.map(game=>{
     play.href=route(game);
     play.className="details direct main-action";
     play.textContent=action(game);
+    if(game.type==="android"||game.type==="external")play.insertAdjacentHTML("beforeend",GamesUI.icon("open"));
     play.setAttribute("aria-label",action(game)+" · "+game.name);
     bottom.append(play);
   }else{
@@ -147,6 +148,7 @@ function openRules(id) {
     link.href=route(game);
     link.className="primary";
     link.textContent=action(game);
+    if(game.type==="android"||game.type==="external")link.insertAdjacentHTML("beforeend",GamesUI.icon("open"));
     link.rel="noopener noreferrer";
     actions.append(link);
   }

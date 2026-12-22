@@ -54,8 +54,8 @@
       }
       return result;
     }
-    function reset(){
-      if(!confirm("¿Borrar las palabras usadas en este juego? Podrán volver a salir para cualquier equipo."))return false;
+    async function reset(){
+      if(!await GamesUI.confirm("¿Borrar las palabras usadas en este juego? Podrán volver a salir para cualquier equipo."))return false;
       seen.clear();save();return true;
     }
     const api={used,mark,fresh,reset};

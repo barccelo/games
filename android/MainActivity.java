@@ -128,7 +128,7 @@ public final class MainActivity extends Activity {
   }
   @Override public void onBackPressed(){
     if(full!=null){leaveFull();return;}
-    web.evaluateJavascript("(function(){var d=document.querySelector('dialog[open]');if(!d)return false;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true})()",value->{
+    web.evaluateJavascript("(function(){var dialogs=document.querySelectorAll('dialog[open]'),d=dialogs[dialogs.length-1];if(!d)return false;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true})()",value->{
       if("true".equals(value))return;
       if(web.canGoBack())web.goBack();else finish();
     });

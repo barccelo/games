@@ -94,7 +94,7 @@
     $("secretEye").setAttribute("aria-label",showing?"Mostrar palabra mientras se escribe":"Ocultar palabra mientras se escribe");
     input.focus();
   });
-  $("contactForm").addEventListener("submit",event=>{
+  $("contactForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const value=$("secret").value.trim().normalize("NFC").toLocaleUpperCase("es");
     if(!/^[A-ZÁÉÍÓÚÜÑ]{2,35}$/u.test(value)){
@@ -104,7 +104,7 @@
     pause();
     clearPeek();
     const history=Mazo.deck("contacto");
-    if(history.used(value)&&!confirm("Esta palabra ya se usó. ¿Quieres repetirla de todas formas?"))return;
+    if(history.used(value)&&!await GamesUI.confirm("Esta palabra ya se usó. ¿Quieres repetirla de todas formas?"))return;
     history.mark(value);
     word=value;
     shown=new Set([0]);
@@ -212,9 +212,9 @@
     if(timer)pause();else resume();
     draw();
   });
-  $("contactClockReset").addEventListener("click",()=>{
+  $("contactClockReset").addEventListener("click",async ()=>{
     if(finished||!word)return;
-    if(!confirm("¿Reiniciar el reloj a 00:00? Las letras y los bloqueos no cambiarán."))return;
+    if(!await GamesUI.confirm("¿Reiniciar el reloj a 00:00? Las letras y los bloqueos no cambiarán."))return;
     const wasRunning=Boolean(timer);
     pause();
     elapsed=0;

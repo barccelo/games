@@ -63,7 +63,7 @@
   }
   const recycle=document.createElement("button");
   recycle.className="alt smallbtn";recycle.textContent="Reiniciar historial de papelitos";
-  recycle.addEventListener("click",()=>{if(history.reset())$("paSetupStatus").textContent="Historial reiniciado.";});
+  recycle.addEventListener("click",async ()=>{if(await history.reset())$("paSetupStatus").textContent="Historial reiniciado.";});
   $("paSetupStatus").after(recycle);
   $("paOwn").addEventListener("click",()=>{
     const words=parse($("paManual").value);
@@ -129,8 +129,8 @@
   });
   $("paManage").addEventListener("click",()=>counter.open());
   counter.subscribe(draw);
-  $("paEdit").addEventListener("click",()=>{
-    if(!confirm("¿Volver a preparar los papelitos y reiniciar el marcador?"))return;
+  $("paEdit").addEventListener("click",async ()=>{
+    if(!await GamesUI.confirm("¿Volver a preparar los papelitos y reiniciar el marcador?"))return;
     pause();$("paManual").value=deck.join("\n");updateManual();
     $("paGame").hidden=true;$("paSetup").hidden=false;$("paManual").focus();
   });

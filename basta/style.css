@@ -25,3 +25,37 @@ body[data-theme=classic] .play-tools{color:white}
 .hard-help{font-size:13px;color:#666;line-height:1.4;margin:0 0 10px}
 @media(orientation:landscape) and (max-height:540px){.play-tools{flex-direction:column;gap:0}}
 @media(max-width:360px){#undo,#pause{padding-inline:4px;font-size:11px}}
+
+/* Controles fuera de la pista de letras, incluso en partidas de varias respuestas. */
+.turn-tools{display:none}
+body.playing .turn-tools{display:flex;align-items:center;flex-direction:column;flex:none;gap:4px;padding:4px}
+body.playing .play-tools{gap:10px}
+body.playing .turn-tools :is(#pause,#undo){min-height:44px;min-width:105px;justify-content:center;border-radius:15px;background:#e6e8ef;color:#1f2839;font-size:14px}
+body.playing .turn-tools #pause{background:#166add;color:#fff}
+body.playing .turn-tools #answerCount{font-size:12px;color:#54586a}
+body #player{overflow-wrap:anywhere}
+main header .brand[href="../"]{font-size:17px;letter-spacing:-.04em;gap:2px;min-height:44px}
+main header .tools .icon,.dialog-head .close{height:44px;width:44px;flex:none}
+main header .tools .icon svg{width:21px;height:21px}
+main footer button{min-height:44px;font-size:13px}
+body #arena .center{gap:10px;max-height:calc(100% - 3 * var(--key-size));width:calc(100% - 3.35 * var(--key-size))}
+body #arena .category-area{min-height:0;overflow:auto;overflow-wrap:anywhere}
+body #arena[data-shape=circle] .center{max-width:60%;max-height:62%;gap:6px}
+body #arena[data-shape=circle] .button-shell{width:calc(var(--center-size)*.92)}
+body #arena[data-shape=circle] #category{font-size:clamp(14px,calc(var(--center-size)*.16),23px)}
+@media(orientation:landscape) and (max-height:550px){
+  body.playing main{flex-direction:row;align-items:stretch;gap:4px}
+  body.playing .turn-tools{align-self:center;max-width:122px;text-align:center}
+  body.playing .play-tools{flex-direction:column}
+  body.playing #arena:not([data-shape=circle]) .center{display:flex;gap:8px}
+  body:not(.playing) main{grid-template-columns:200px minmax(0,1fr);column-gap:14px;padding-inline:16px}
+  main header .brand{font-size:21px}
+  main footer button{font-size:12px}
+  #stage{padding-block:0}
+}
+@media(max-height:370px),(max-width:350px){
+  body #arena .center{gap:4px}
+  body #arena .button-shell{width:calc(var(--center-size)*.85)}
+  body #arena #category{font-size:15px}
+  body #arena #time{font-size:calc(var(--center-size)*.33)}
+}

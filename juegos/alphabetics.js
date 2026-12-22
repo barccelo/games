@@ -18,7 +18,7 @@
   const recycle=document.createElement("button");
   recycle.className="alt";recycle.hidden=true;recycle.textContent="Reiniciar historial de palabras";
   $("abStatus").after(recycle);
-  recycle.addEventListener("click",()=>{if(history.reset())setRound(start,local(start));});
+  recycle.addEventListener("click",async ()=>{if(await history.reset())setRound(start,local(start));});
   const clock = n => "00:"+String(Math.max(0,n)).padStart(2,"0");
   const current = () => items[index];
   const status = str => { $("abStatus").textContent=str; };

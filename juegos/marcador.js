@@ -65,14 +65,14 @@
     };
     const next=()=>{state.active=(state.active+1)%state.players.length;notify()};
     const setActive=id=>{const i=state.players.findIndex(p=>p.id===id);if(i!==-1){state.active=i;notify()}};
-    const reset=(ask=true)=>{
-      if(ask&&!confirm("¿Poner todas las puntuaciones a cero?"))return false;
+    const reset=async(ask=true)=>{
+      if(ask&&!await GamesUI.confirm("¿Poner todas las puntuaciones a cero?"))return false;
       state.players.forEach(p=>p.score=0);state.active=0;notify();return true;
     };
     const quickReset=make("button",{type:"button",class:"alt smallbtn score-clear","aria-label":"Reiniciar marcador"});
     quickReset.innerHTML=svg("restart")+" Reiniciar marcador";
-    quickReset.addEventListener("click",()=>{
-      if(!confirm("¿Poner los puntos a cero sin cambiar el turno?"))return;
+    quickReset.addEventListener("click",async ()=>{
+      if(!await GamesUI.confirm("¿Poner los puntos a cero sin cambiar el turno?"))return;
       state.players.forEach(p=>p.score=0);notify();
     });
     if(box)box.before(quickReset);
@@ -81,13 +81,13 @@
       <article class="sc-card ${state.active===i?"is-active":""}" style="--sc-accent:${p.color}">
         <div class="sc-head">
           <span class="sc-dot" aria-hidden="true"></span>
-          ${editor?`<input class="sc-name-input" data-score-name="${p.id}" maxlength="36" aria-label="Nombre del participante" value="${escape(p.name)}">`:`<button type="button" class="sc-name-button" data-score-action="active" data-id="${p.id}" title="Seleccionar turno">${escape(p.name)}${state.active===i?'<span class="sc-turn-indicator"> · Turno</span>':""}</button>`}
+          ${editor?`<input class="sc-name-input" data-score-name="${p.id}" maxlength="36" aria-label="Nombre del participante" value="${escape(p.name)}">`:`<button type="button" class="sc-name-button" data-score-action="active" data-id="${p.id}" title="Seleccionar turno">${escape(p.name)}${state.active===i?'<span class="sc-turn-indicator">Turno</span>':""}</button>`}
           ${editor?`<button class="sc-tiny" type="button" data-score-action="remove" data-id="${p.id}" aria-label="Eliminar ${escape(p.name)}" ${state.players.length===1?"disabled":""}>${svg("trash")}</button>`:""}
         </div>
         <div class="sc-number-row">
           ${editor?`<button class="sc-tiny" type="button" data-score-action="zero" data-id="${p.id}" aria-label="Reiniciar puntos de ${escape(p.name)}">${svg("restart")}</button>`:""}
           <button type="button" class="sc-change sc-minus" data-score-action="minus" data-id="${p.id}" aria-label="Restar un punto a ${escape(p.name)}">${svg("minus")}</button>
-          <strong class="sc-value" aria-label="${p.score} puntos">${p.score}</strong>
+          <strong class="sc-value" ${p.score>99?"data-wide":""} aria-label="${p.score} puntos">${p.score}</strong>
           <button type="button" class="sc-change sc-plus" data-score-action="plus" data-id="${p.id}" aria-label="Sumar un punto a ${escape(p.name)}">${svg("plus")}</button>
         </div>
       </article>`;
@@ -105,7 +105,7 @@
         modal.querySelector("#scAddLabel").textContent=state.mode==="individual"?"Añadir persona":"Añadir equipo";
       }
     }
-    function actionHandler(event){
+    async function actionHandler(event){
       const target=event.target.closest("[data-score-action]");
       if(!target)return;
       const {scoreAction:action,id}=target.dataset;
@@ -113,12 +113,12 @@
       if(action==="minus")score(-1,id);
       if(action==="active")setActive(id);
       if(action==="zero"){
-        if(confirm("¿Reiniciar los puntos de este participante?")){
+        if(await GamesUI.confirm("¿Reiniciar los puntos de este participante?")){
           state.players.find(x=>x.id===id).score=0;notify();
         }
       }
       if(action==="remove"){
-        if(state.players.length<=1||!confirm("¿Quitar este participante del marcador?"))return;
+        if(state.players.length<=1||!await GamesUI.confirm("¿Quitar este participante del marcador?"))return;
         const current=active().id;
         state.players=state.players.filter(x=>x.id!==id);
         state.active=current===id?Math.min(state.active,state.players.length-1):state.players.findIndex(p=>p.id===current);
@@ -134,7 +134,7 @@
       const dialog=make("dialog",{"class":"sc-dialog","aria-label":"Marcador de puntos"});
       dialog.innerHTML=`
         <div class="sc-dialog-head"><div><small>CONTROL DE PUNTOS</small><h2 id="scTitle">Marcador</h2></div>
-          <button type="button" id="scClose" class="sc-close" aria-label="Cerrar marcador">×</button></div>
+          <button type="button" id="scClose" class="sc-close" aria-label="Cerrar marcador">${GamesUI.icon("close")}</button></div>
         <div class="sc-dialog-body">
           <div class="sc-mode" role="group" aria-label="Modalidad del marcador">
             <button type="button" id="scModeTeams" aria-pressed="true">Equipos</button>
@@ -157,7 +157,7 @@
       dialog.addEventListener("change",e=>{
         if(e.target.matches("[data-score-name]")){
           const p=state.players.find(x=>x.id===e.target.dataset.scoreName);
-          if(p){p.name=e.target.value.trim()||p.name;notify();}
+          if(p){p.name=e.target.value.trim()||p.name;e.target.value=p.name;persist();if(box)box.innerHTML=state.players.map((p,i)=>card(p,i)).join("");if(onChange)onChange(snapshot());}
         }
       });
       dialog.querySelector("#scModeTeams").addEventListener("click",()=>changeMode("teams"));
@@ -182,9 +182,9 @@
         window.location.assign(url.href);
       });
     }
-    function changeMode(mode){
+    async function changeMode(mode){
       if(state.mode===mode)return;
-      if(!confirm("¿Cambiar la modalidad? Se reiniciarán los participantes y las puntuaciones de este juego."))return;
+      if(!await GamesUI.confirm("¿Cambiar la modalidad? Se reiniciarán los participantes y las puntuaciones de este juego."))return;
       state=fresh(mode==="teams"?["Equipo A","Equipo B"]:["Persona 1","Persona 2"],mode);
       notify();
     }

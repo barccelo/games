@@ -347,7 +347,7 @@
   }
   const recycle=document.createElement("button");
   recycle.className="alt";recycle.textContent="Reiniciar historial del rosco";
-  recycle.addEventListener("click",()=>{if(history.reset())prepare();});
+  recycle.addEventListener("click",async ()=>{if(await history.reset())prepare();});
   $("roStatus").after(recycle);
   function draw(){
     const item=entries[index];

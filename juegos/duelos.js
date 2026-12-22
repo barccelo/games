@@ -6,14 +6,14 @@
     .map(w=>Mazo.key(w).toUpperCase()).map(w=>w[0]+w.at(-1)))]:[];
   const pick = n => Math.floor(Math.random() * n);
   let previous = "";
-  function next() {
+  async function next() {
     let a,b,key;
     do {
       if(kind === "letras"){
         const history=Mazo.deck("letras");
         let [word]=history.fresh(Mazo.mix(examples),1);
         if(!word){
-          if(!history.reset())return;
+          if(!await history.reset())return;
           word=Mazo.mix(examples).find(w=>w[0]+":"+w[1]!==previous);
         }
         history.mark(word);

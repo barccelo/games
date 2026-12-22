@@ -56,8 +56,8 @@
     if(mode==="stop")history.mark(...pool.map(item=>item.word));
     else history.mark(pool[0].word);
   }
-  recycle.addEventListener("click",()=>{
-    if(!history.reset())return;
+  recycle.addEventListener("click",async ()=>{
+    if(!await history.reset())return;
     notice("");time=length();
     select(own||GameWords.local(mode,mode==="stop"?5:12));render();
   });

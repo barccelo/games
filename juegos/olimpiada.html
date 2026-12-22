@@ -4,24 +4,24 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1119"><meta name="description" content="Organiza una olimpiada de Games con participantes, pruebas, resultados y tabla de posiciones.">
 <title>Olimpiada · Games</title>
-<link rel="stylesheet" href="./ui.css?v=26">
-<link rel="stylesheet" href="./olimpiada.css?v=1">
-<script defer src="./olimpiada-core.js?v=26"></script>
-<script defer src="./olimpiada-store.js?v=2"></script><script defer src="./olimpiada.js?v=27"></script>
-<script defer src="./controles.js?v=26"></script>
-</head>
+<link rel="stylesheet" href="./ui.css?v=27">
+<link rel="stylesheet" href="./olimpiada.css?v=27">
+<script defer src="./interfaz.js?v=27"></script><script defer src="./olimpiada-core.js?v=27"></script>
+<script defer src="./olimpiada-store.js?v=27"></script><script defer src="./olimpiada.js?v=27"></script>
+<script defer src="./controles.js?v=27"></script>
+<link rel="stylesheet" href="./interfaz.css?v=27"></head>
 <body class="olymp-page">
 <main class="wrap olymp-wrap">
 <header class="top">
-  <a class="back" href="../">← Games</a>
-  <div class="top-right"><span class="brand">Olimpiada</span><button class="oly-icon" id="helpButton" aria-label="Cómo funciona la olimpiada" title="Cómo funciona la olimpiada" type="button">ⓘ</button></div>
+  <a class="back" href="../">Games</a>
+  <div class="top-right"><span class="brand">Olimpiada</span><button class="oly-icon" id="helpButton" aria-label="Cómo funciona la olimpiada" title="Cómo funciona la olimpiada" type="button" data-g-icon="info"></button></div>
 </header>
 <div class="oly-intro">
   <div><span class="oly-kicker">GAMES · COMPETICIÓN</span><h1>Olimpiada</h1><p class="sub">Varios juegos, una clasificación. Organiza pruebas, registra resultados y sigue el torneo.</p></div>
-  <button type="button" class="oly-new" id="newEvent">+ Nueva olimpiada</button>
+  <button type="button" class="oly-new" id="newEvent" data-g-icon="plus">Nueva olimpiada</button>
 </div>
 <section class="panel oly-empty" id="emptyView">
-  <div class="oly-empty-icon" aria-hidden="true">🏆</div>
+  <div class="oly-empty-icon" aria-hidden="true" data-g-icon="trophy"></div>
   <h2>Crea tu primera olimpiada</h2>
   <p>Registra personas o equipos, elige juegos y construye una tabla de posiciones con resultados confirmados.</p>
   <button type="button" id="emptyNew">Crear olimpiada</button>

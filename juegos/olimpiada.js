@@ -119,7 +119,7 @@
     $("competitorSave").textContent="Añadir participante";$("competitorMsg").textContent="";
     render(true);
   }
-  function participantAction(event){
+  async function participantAction(event){
     const button=event.target.closest("[data-part-action]");if(!button||!canEdit())return;
     const p=findCompetitor(button.dataset.id);if(!p)return;
     if(button.dataset.partAction==="edit"){
@@ -133,7 +133,7 @@
     }
     const refs=state().matches.some(m=>m.competitorIds.includes(p.id));
     if(button.dataset.partAction==="remove"){
-      if(!confirm(refs?"Este participante figura en pruebas anteriores. ¿Archivarlo sin borrar sus resultados?":"¿Eliminar este participante?"))return;
+      if(!await GamesUI.confirm(refs?"Este participante figura en pruebas anteriores. ¿Archivarlo sin borrar sus resultados?":"¿Eliminar este participante?"))return;
       S.change(ev=>{
         if(refs)findCompetitor(p.id).active=false;
         else ev.competitors=ev.competitors.filter(x=>x.id!==p.id);
@@ -230,7 +230,7 @@
     if(note)note.textContent=count+" puntuaciones precargadas por nombre. Revísalas y confirma; todavía no se han guardado.";
     notify(count+" puntuaciones importadas para revisión.");
   }
-  function editMatchAction(event){
+  async function editMatchAction(event){
     const button=event.target.closest("[data-match-action]");
     if(!button||!canEdit())return;
     const m=findMatch(button.dataset.id);if(!m)return;
@@ -239,12 +239,12 @@
     if(action==="cancel"){editMatch=null;matches();return;}
     if(action==="import"){importScore(m);return;}
     if(action==="delete"){
-      if(!confirm("¿Eliminar esta prueba sin resultados confirmados?"))return;
+      if(!await GamesUI.confirm("¿Eliminar esta prueba sin resultados confirmados?"))return;
       S.change(ev=>{ev.matches=ev.matches.filter(x=>x.id!==m.id);C.audit(ev,"match_deleted","Eliminada: "+m.title,m.id);});
       editMatch=null;render(true);return;
     }
     if(action==="reopen"){
-      if(!confirm("¿Reabrir esta prueba? Dejará de contar en la clasificación hasta confirmar el resultado nuevamente."))return;
+      if(!await GamesUI.confirm("¿Reabrir esta prueba? Dejará de contar en la clasificación hasta confirmar el resultado nuevamente."))return;
       S.change(ev=>{
         const prev=JSON.parse(JSON.stringify(m.results||[]));
         m.status="ready";m.closedAt=null;m.results=[];
@@ -261,7 +261,7 @@
         notify("Escribe puntos enteros entre 0 y 1.000.000.");return;
       }
       const closing=action==="close";
-      if(closing&&!confirm("¿Confirmar estos resultados e incorporarlos a la clasificación?"))return;
+      if(closing&&!await GamesUI.confirm("¿Confirmar estos resultados e incorporarlos a la clasificación?"))return;
       S.change(ev=>{
         const prev=m.status==="closed"?JSON.parse(JSON.stringify(m.results)):null;
         m.entries=entries;
@@ -310,7 +310,7 @@
     $("scoreLoss").value=ev.scoring.loss;
     [...$("eventSettingsForm").elements].forEach(el=>{el.disabled=!enabled;});
   }
-  function saveSettings(event){
+  async function saveSettings(event){
     event.preventDefault();
     if(S.readonly||S.conflict)return;
     const name=clean($("settingsName").value),description=clean($("settingsDescription").value);
@@ -318,7 +318,7 @@
     const score={win:number($("scoreWin").value),draw:number($("scoreDraw").value),loss:number($("scoreLoss").value)};
     if(Object.values(score).some(x=>!Number.isInteger(x)||x<0||x>100)){notify("Los puntos deben ser enteros entre 0 y 100.");return;}
     const status=$("settingsStatus").value;
-    if(status==="closed"&&state().status!=="closed"&&!confirm("¿Cerrar la olimpiada? Se bloqueará la edición de resultados hasta que la reabras."))return;
+    if(status==="closed"&&state().status!=="closed"&&!await GamesUI.confirm("¿Cerrar la olimpiada? Se bloqueará la edición de resultados hasta que la reabras."))return;
     S.change(ev=>{
       const prev={name:ev.name,description:ev.description,status:ev.status,scoring:ev.scoring};
       ev.name=name;ev.description=description;ev.status=status;ev.scoring=score;
@@ -426,7 +426,7 @@
     $("jsonFile").addEventListener("change",loadBackup);
     $("conflictExport").addEventListener("click",exportJson);
     $("conflictReload").addEventListener("click",async()=>{
-      if(!confirm("¿Descartar cambios locales sin sincronizar y cargar la versión de Cloudflare? Exporta una copia antes si deseas conservarlos."))return;
+      if(!await GamesUI.confirm("¿Descartar cambios locales sin sincronizar y cargar la versión de Cloudflare? Exporta una copia antes si deseas conservarlos."))return;
       await S.reloadRemote();previousState="";render(true);notify("Se cargó la versión remota.");
     });
     S.subscribe(()=>render());
