@@ -77,3 +77,13 @@ body:has(dialog[open]){overflow:hidden}
   .game p{margin-bottom:12px}
   .details,.card-secondary{font-size:12px;padding-inline:9px}
 }
+
+.symbol{background:#203c34;color:#9bf0c8;border-radius:15px}
+.symbol svg{width:26px;height:26px}
+.game:nth-child(4n+2) .symbol{background:#2b3351;color:#b9c9ff}
+.game:nth-child(4n+3) .symbol{background:#3c3045;color:#edbff6}
+.game:nth-child(4n) .symbol{background:#423427;color:#ffd198}
+.favorite{display:grid;place-items:center}
+.game{background:linear-gradient(140deg,#192330,#141b26)}
+.game .main-action{min-width:100px}
+@media(max-width:600px){.game h3{font-size:20px}.game p{font-size:14px}.game .bottom{gap:5px}.game .main-action{min-width:78px}}

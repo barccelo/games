@@ -11,8 +11,26 @@
   let pool=GameWords.local(mode,mode==="stop"?5:mode==="cancion"?100:12);
   let revision=0;
   let letters=[],previousLetter="",time=mode==="antifaz"?10:60,timer=null,deadline=0;
-  const length=()=>mode==="antifaz"?10:document.getElementById("quickDuration")
-    ?Math.max(10,Math.min(600,Math.floor(Number($("quickDuration").value))||60)):60;
+  const blind=mode==="antifaz";
+  const length=()=>Math.max(blind?1:10,Math.min(600,Math.floor(Number($("quickDuration")?.value))||(blind?10:60)));
+  let wordsLeft=8;
+  if(blind){
+    try{$("quickDuration").value=localStorage.getItem("games:antifaz:seconds")||10;}catch{}
+    time=length();$("quickDuration").value=time;
+    const stage=document.querySelector(".challenge-stage");
+    stage.addEventListener("click",event=>{
+      if(!timer||!wordsLeft||event.target.closest("a,input,select,button:not(#lessWord)"))return;
+      if(Date.now()>=deadline)return tick();
+      wordsLeft--;
+      if(!wordsLeft)notice("Se acabaron las pistas. Puede responder hasta que termine el tiempo.");
+      render();
+    });
+    $("restoreWord").onclick=()=>{
+      if(!timer||wordsLeft>=8)return;
+      if(Date.now()>=deadline)return tick();
+      wordsLeft++;notice("");render();
+    };
+  }
   const format=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   const notice=s=>{if($("quickStatus"))$("quickStatus").textContent=s;};
   function letter(){
@@ -26,6 +44,7 @@
     $("stopLetter").textContent=next;
   }
   function select(items){
+    wordsLeft=8;
     pool=history.fresh(items);
     recycle.hidden=!!pool.length;
     $("quickNext").disabled=!pool.length;
@@ -43,6 +62,13 @@
     select(own||GameWords.local(mode,mode==="stop"?5:12));render();
   });
   function render(){
+    if(blind){
+      $("limitText").textContent=length()+(length()===1?" segundo":" segundos")+" u ocho palabras";
+      $("wordCount").textContent=wordsLeft+(wordsLeft===1?" palabra":" palabras");
+      $("lessWord").disabled=!timer||wordsLeft===0;
+      $("restoreWord").disabled=!timer||wordsLeft===8;
+      $("quickDuration").disabled=!!timer;
+    }
     if(mode==="stop"){
       const list=$("stopCategories");list.replaceChildren();
       for(const item of pool){const li=document.createElement("li");li.textContent=item.word;list.append(li);}
@@ -63,6 +89,7 @@
   }
   function tick(){
     time=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    CuentaSonora.tick(time);
     if(time===0){pause();notice("Tiempo agotado.");}
     else $("quickClock").textContent=format(Math.ceil(time));
   }
@@ -81,7 +108,7 @@
   if(hasTimer){
     $("quickStart").addEventListener("click",()=>{
       if(timer||time===0||!pool.length)return;
-      revision++;notice("");deadline=Date.now()+time*1000;timer=setInterval(tick,180);render();
+      revision++;notice("");deadline=Date.now()+time*1000;CuentaSonora.start(time);timer=setInterval(tick,180);render();
     });
     $("quickPause").addEventListener("click",()=>Date.now()>=deadline?tick():pause());
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&timer)tick();});
@@ -91,7 +118,7 @@
     if(Date.now()>=deadline)return tick();
     counter.score(1);next();
   });
-  $("quickDuration")?.addEventListener("change",()=>{pause();time=length();$("quickDuration").value=time;notice("");render();});
+  $("quickDuration")?.addEventListener("change",()=>{pause();time=length();$("quickDuration").value=time;wordsLeft=8;if(blind)try{localStorage.setItem("games:antifaz:seconds",String(time));}catch{}notice("");render();});
   if(mode==="dobles"){
     function selectMode(two){
       $("doubleMode").textContent=two?"Dobles":"Triples";
@@ -152,7 +179,7 @@
       if(!pool.length)return close();
       if(timer)pause();
       else if(!time){next();}
-      else if(time){revision++;notice("");deadline=Date.now()+time*1000;timer=setInterval(tick,180);render();}
+      else if(time){revision++;notice("");deadline=Date.now()+time*1000;CuentaSonora.start(time);timer=setInterval(tick,180);render();}
     });
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("presenting"))close();});
     document.addEventListener("fullscreenchange",()=>{

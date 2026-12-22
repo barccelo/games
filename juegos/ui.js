@@ -88,6 +88,10 @@
       if(!history.length)return;
       const previous=history.pop();st=JSON.parse(previous.state);window.ClaveDeck?.restore(previous.word);persist();render();announce("clStatus","Última acción deshecha.");
     });
+    $("clClear").addEventListener("click",()=>{
+      if(!confirm("¿Poner los puntos a cero sin cambiar la palabra?"))return;
+      snap();st.scores=[0,0];persist();render();announce("clStatus","Marcador a cero.");
+    });
     $("clReset").addEventListener("click",()=> {
       if(!confirm("¿Reiniciar toda la puntuación de La clave es?"))return;
       st={...initial,scores:[0,0],names:st.names.slice()};history.length=0;

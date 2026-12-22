@@ -56,6 +56,7 @@
   }
   function tick(){
     remaining=Math.max(0,Math.ceil((endsAt-Date.now())/1000));
+    CuentaSonora.tick(remaining);
     if(!remaining){pause();notice("Tiempo agotado. Pasa al siguiente participante.");}
     else $("chClock").textContent=clock(Math.ceil(remaining));
   }
@@ -96,7 +97,7 @@
       if(!words[position])return;
       history.mark(words[position]);
     }
-    revision++;paused=false;endsAt=Date.now()+remaining*1000;timer=setInterval(tick,200);
+    revision++;paused=false;endsAt=Date.now()+remaining*1000;CuentaSonora.start(remaining);timer=setInterval(tick,200);
     notice(game==="invertidas"?"Indica movimientos sin decir la respuesta.":"Haz mímica sin hablar.");render();
   });
   $("chPause").addEventListener("click",()=>{if(Date.now()>=endsAt)return tick();pause();notice("Tiempo pausado.")});

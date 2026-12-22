@@ -47,6 +47,7 @@
   }
   function tick(){
     time=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    CuentaSonora.tick(time);
     if(!time){pause();$("paStatus").textContent="Tiempo agotado. Es turno del otro equipo.";}
     else $("paTime").textContent=format(Math.ceil(time));
   }
@@ -118,7 +119,7 @@
   $("paStart").addEventListener("click",()=>{
     if(timer||finished||!time)return;
     paused=false;$("paStatus").textContent=hints[round];
-    deadline=Date.now()+time*1000;timer=setInterval(tick,180);draw();
+    deadline=Date.now()+time*1000;CuentaSonora.start(time);timer=setInterval(tick,180);draw();
   });
   $("paPause").addEventListener("click",pause);
   $("paNext").addEventListener("click",()=>{

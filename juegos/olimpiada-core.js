@@ -15,7 +15,7 @@
     ["antifaz","Antifaz","./antifaz.html"],["dobles","Dobles y triples","./dobles.html"],
     ["buzzer","Buzzer","https://barccelo.github.io/buzzerforgames/"],
     ["stuno","Stuno","https://stuno.mbckp-at.workers.dev"],
-    ["basta","Basta","https://barccelo.github.io/basta/"]
+    ["basta","Basta","../basta/index.html"]
   ].map(([id,name,url])=>({id,name,url}));
   const colors=["#386be9","#e2534c","#56ae70","#f3a137","#9b4ac8","#12b9d1","#ee6f9e","#788ea9","#80bd5e","#ce7660"];
   const uid=()=>globalThis.crypto?.randomUUID?.()||"id-"+Math.random().toString(36).slice(2);

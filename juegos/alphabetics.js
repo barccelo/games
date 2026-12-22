@@ -84,6 +84,7 @@
   }
   function tick(){
     time=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    CuentaSonora.tick(time);
     if(!time){
       stop();
       if(phase===1){phase=2;time=30;$("abStart").textContent="Iniciar segunda mitad";status("Cambia de adivinador para los últimos 30 segundos.");}
@@ -105,7 +106,7 @@
   }
   $("abStart").addEventListener("click",()=>{
     if(timer||finished||!time)return;
-    revision++;deadline=Date.now()+time*1000;timer=setInterval(tick,180);draw();
+    revision++;deadline=Date.now()+time*1000;CuentaSonora.start(time);timer=setInterval(tick,180);draw();
   });
   $("abPause").addEventListener("click",()=>{if(Date.now()>=deadline)return tick();stop();draw();$("abStart").textContent="Reanudar";status("Reloj pausado.");});
   $("abHit").addEventListener("click",()=>{

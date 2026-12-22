@@ -69,6 +69,14 @@
       if(ask&&!confirm("¿Poner todas las puntuaciones a cero?"))return false;
       state.players.forEach(p=>p.score=0);state.active=0;notify();return true;
     };
+    const quickReset=make("button",{type:"button",class:"alt smallbtn score-clear","aria-label":"Reiniciar marcador"});
+    quickReset.innerHTML=svg("restart")+" Reiniciar marcador";
+    quickReset.addEventListener("click",()=>{
+      if(!confirm("¿Poner los puntos a cero sin cambiar el turno?"))return;
+      state.players.forEach(p=>p.score=0);notify();
+    });
+    if(box)box.before(quickReset);
+    else document.querySelector(".challenge-stage")?.after(quickReset);
     const card=(p,i,editor=false)=>`
       <article class="sc-card ${state.active===i?"is-active":""}" style="--sc-accent:${p.color}">
         <div class="sc-head">
