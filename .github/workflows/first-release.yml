@@ -1,0 +1,25 @@
+name: Publicar Games 1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/first-release.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar la APK firmada y publicar en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/771343d314036030ddc52b1a758c34c14c43763e" --jq .content | base64 -d > Games.apk
+          echo "ad7a0583b491f9a06e657973bdec811e88c41d13f2dbd3273310cfaeafe69087  Games.apk" | sha256sum -c
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Games.apk | grep -F 'certificate SHA-256 digest: 26b72ba9f278ac5f1a2a93d7167c5a6b26ebcacbc6b7faee2c879f26848a6e82'
+          if ! gh release view v1.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v1.0.0 Games.apk -R "$GITHUB_REPOSITORY" --target "cf4c3c93dfd9b79932411a9fc1a570d649808efe" --title "Games 1.0.0" --notes "Primera versión para Android. Catálogo local, Basta con modo difícil y deshacer, Letras cruzadas con marcador y Antifaz con contador táctil. Actualizable con Obtainium."
+          fi
+          gh release view v1.0.0 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx Games.apk
+          gh release download v1.0.0 -R "$GITHUB_REPOSITORY" -p Games.apk -D verify
+          cmp Games.apk verify/Games.apk
