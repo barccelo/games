@@ -13,7 +13,7 @@
   const get=(key)=>{try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}};
   const put=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
   const uuid=()=>Math.random().toString(36).slice(2,10);
-  function mount({game,inlineId,defaults=["Equipo A","Equipo B"],mode="teams",onChange}){
+  function mount({game,inlineId,defaults=["Equipo A","Equipo B"],mode="teams",onChange,targetScore=Infinity,canAward=()=>true,onAward,onReset}){
     if(!game)return null;
     const q=new URLSearchParams(location.search);
     const matchId=q.get("partida")||"";
@@ -57,23 +57,28 @@
     const active=()=>state.players[state.active]||state.players[0];
     const persist=()=>put(key,state);
     const notify=()=>{persist();draw();if(typeof onChange==="function")onChange(snapshot())};
+    const hasWinner=()=>state.players.some(p=>p.score>=targetScore);
+    const awardAllowed=()=>!hasWinner()&&canAward();
     const score=(delta,id=active().id)=>{
       const p=state.players.find(item=>item.id===id);
       if(!p)return;
-      p.score=Math.max(0,p.score+Number(delta));
+      const amount=Number(delta);
+      if(!Number.isFinite(amount)||(amount>0&&!awardAllowed()))return;
+      p.score=Math.min(targetScore,Math.max(0,p.score+amount));
+      if(amount>0&&typeof onAward==="function")onAward(p.id,p.score);
       notify();
     };
     const next=()=>{state.active=(state.active+1)%state.players.length;notify()};
     const setActive=id=>{const i=state.players.findIndex(p=>p.id===id);if(i!==-1){state.active=i;notify()}};
     const reset=async(ask=true)=>{
       if(ask&&!await GamesUI.confirm("¿Poner todas las puntuaciones a cero?"))return false;
-      state.players.forEach(p=>p.score=0);state.active=0;notify();return true;
+      state.players.forEach(p=>p.score=0);state.active=0;onReset?.();notify();return true;
     };
     const quickReset=make("button",{type:"button",class:"alt smallbtn score-clear","aria-label":"Reiniciar marcador"});
     quickReset.innerHTML=svg("restart")+" Reiniciar marcador";
     quickReset.addEventListener("click",async ()=>{
       if(!await GamesUI.confirm("¿Poner los puntos a cero sin cambiar el turno?"))return;
-      state.players.forEach(p=>p.score=0);notify();
+      state.players.forEach(p=>p.score=0);onReset?.();notify();
     });
     if(box)box.before(quickReset);
     else document.querySelector(".challenge-stage")?.after(quickReset);
@@ -88,7 +93,7 @@
           ${editor?`<button class="sc-tiny" type="button" data-score-action="zero" data-id="${p.id}" aria-label="Reiniciar puntos de ${escape(p.name)}">${svg("restart")}</button>`:""}
           <button type="button" class="sc-change sc-minus" data-score-action="minus" data-id="${p.id}" aria-label="Restar un punto a ${escape(p.name)}">${svg("minus")}</button>
           <strong class="sc-value" ${p.score>99?"data-wide":""} aria-label="${p.score} puntos">${p.score}</strong>
-          <button type="button" class="sc-change sc-plus" data-score-action="plus" data-id="${p.id}" aria-label="Sumar un punto a ${escape(p.name)}">${svg("plus")}</button>
+          <button type="button" class="sc-change sc-plus" data-score-action="plus" data-id="${p.id}" aria-label="Sumar un punto a ${escape(p.name)}" ${awardAllowed()?"":"disabled"}>${svg("plus")}</button>
         </div>
       </article>`;
     function draw(){
@@ -186,10 +191,10 @@
       if(state.mode===mode)return;
       if(!await GamesUI.confirm("¿Cambiar la modalidad? Se reiniciarán los participantes y las puntuaciones de este juego."))return;
       state=fresh(mode==="teams"?["Equipo A","Equipo B"]:["Persona 1","Persona 2"],mode);
-      notify();
+      onReset?.();notify();
     }
     draw();persist();
-    return {get:snapshot,active,score,next,setActive,reset,open:()=>modal?.showModal(),subscribe:fn=>{onChange=fn},mode:()=>state.mode};
+    return {get:snapshot,active,score,next,setActive,reset,refresh:draw,open:()=>modal?.showModal(),subscribe:fn=>{onChange=fn},mode:()=>state.mode};
   }
   window.ScoreCounter={mount};
 })();

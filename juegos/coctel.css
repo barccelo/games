@@ -1,0 +1,28 @@
+.coctel .wrap{max-width:1000px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.coctel .wrap>h1{font-size:clamp(26px,5vw,46px);margin:16px 0 10px}
+.coctel .top-right{min-width:0;gap:7px}
+.coctel .top-right>.brand{display:none}
+.coctel-layout{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.coctel .panel{margin:0;padding:clamp(12px,3vw,20px);min-width:0}
+.coctel-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--g-muted);font-size:13px}
+.coctel-meta h2{font-size:19px;margin:0;color:var(--g-ink)}
+.coctel-tiles{display:flex;justify-content:center;align-items:center;align-content:center;flex-wrap:wrap;gap:7px;min-height:92px;padding:14px 0}
+.coctel-tile{display:grid;place-items:center;width:clamp(44px,13vw,66px);height:clamp(50px,14vw,76px);border:1px solid #42546a;background:#223344;border-radius:13px;font-size:clamp(26px,7vw,44px);font-weight:850;color:var(--g-accent);padding:0}
+button.coctel-tile:active{transform:scale(.96)}
+.coctel-placeholder{color:var(--g-muted);font-size:14px;text-align:center}
+.coctel-form{display:grid;gap:6px}
+.coctel-form div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.coctel-form input{min-width:0;text-transform:uppercase}
+.coctel-status{font-size:13px;line-height:1.4;margin:9px 0;min-height:18px}
+.coctel-actions{display:flex;gap:8px}
+.coctel-actions button{flex:1;min-width:0;padding:10px}
+.coctel-winner{margin:10px 0;background:#253b2c;border-radius:12px;color:var(--g-accent);font-weight:750;padding:10px 12px;overflow-wrap:anywhere}
+.coctel .coctel-scores .score-clear{display:flex;margin:10px 0 6px auto}
+.coctel #gameScoreboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:0}
+.coctel .sc-card{min-width:0;padding:7px}
+.coctel .sc-number-row{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
+.coctel .sc-value{font-size:clamp(26px,8vw,42px);min-width:0}
+.coctel .sc-change{width:44px;height:44px;min-height:44px;max-width:100%;padding:0}
+@media(min-width:700px){.coctel-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}.coctel-tiles{min-height:145px}}
+@media(max-width:360px){.coctel #gameScoreboard{grid-template-columns:1fr}.coctel .wrap{padding-inline:10px}}
+@media(max-height:570px) and (orientation:landscape){.coctel .wrap{padding-block:6px 12px}.coctel .wrap>h1{font-size:23px;margin:7px 0}.coctel-tiles{min-height:70px;padding:8px 0}.coctel-tile{width:48px;height:52px}}

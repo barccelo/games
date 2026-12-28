@@ -1,5 +1,6 @@
 (() => {
   const games=[
+    ["coctel","Cóctel de Letras","./coctel.html"],
     ["contacto","Contacto","./contacto.html"],["cadena","Cadena silábica",""],
     ["invertidas","Charadas invertidas","./invertidas.html"],
     ["mescla","MESCLA","https://play.google.com/store/apps/details?id=com.gartic.mescla"],

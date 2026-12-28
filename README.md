@@ -16,7 +16,7 @@ Las aplicaciones ya publicadas se abren en sus respectivas direcciones. Las herr
 
 El preparador de roscos tiene una pantalla de consulta por letra, independiente del juego Pasapalabras.
 
-El catálogo reúne 24 juegos. Las tarjetas, los filtros y las reglas se construyen desde catalogo.js. Olimpiada mantiene su selector en juegos/olimpiada-core.js.
+El catálogo reúne 25 juegos. Las tarjetas, los filtros y las reglas se construyen desde catalogo.js. Olimpiada mantiene su selector en juegos/olimpiada-core.js.
 
 - [Charadas invertidas](juegos/invertidas.html) comparte el reloj de Charadas y tiene su propio marcador, borrador y banco de 711 conceptos. El equipo da instrucciones de movimiento a quien adivina de espaldas a la pantalla.
 - [MESCLA](https://play.google.com/store/apps/details?id=com.gartic.mescla) se abre desde Google Play en Android.
@@ -41,6 +41,7 @@ El Worker está en `gemini-worker/`. Consulta su README para despliegue, límite
 - **Palabra prohibida:** modo de pantalla completa que deja la palabra y el tiempo visibles; tocar durante la presentación inicia o pausa el reloj.
 - **Adivina la canción:** palabras comunes incluidas, marcador y selección manual.
 - **Letras y Números cruzados:** pares aleatorios o introducidos manualmente.
+- **Cóctel de Letras:** reúne las letras de tres o más personas, muestra la combinación y registra un punto para la primera respuesta válida; gana quien llega a cinco.
 - **Preparar rosco:** editor por letra de las palabras y definiciones.
 
 El contenido manual se prepara dentro de cada juego. Los generadores remotos son opcionales y tienen alternativas locales.

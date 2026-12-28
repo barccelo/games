@@ -1,4 +1,5 @@
 const games=[
+{id:"coctel",name:"Cóctel de Letras",icon:"🔠",type:"assist",desc:"Encuentra una palabra que contenga todas las letras aportadas. El primero en llegar a cinco puntos gana.",rules:["Jueguen tres o más personas. Cada participante propone una letra por turno.","El primero en decir una palabra válida que contenga todas las letras, en cualquier orden, gana un punto.","El primer jugador en conseguir cinco puntos gana la partida."]},
 {id:"invertidas",name:"Charadas invertidas",icon:"🤸",type:"assist",desc:"Sigue las instrucciones de tu equipo y adivina qué estás representando.",rules:["Una persona se coloca de espaldas a la pantalla. El equipo sostiene el teléfono y pulsa Iniciar turno.","Den solo instrucciones de movimiento, como «estira los brazos» o «salta dos veces». No digan la respuesta ni imiten la acción.","Quien se mueve intenta adivinar. Cada acierto suma un punto. Pueden pasar y cambiar de equipo cuando termine el tiempo."]},
 {id:"mescla",name:"MESCLA",icon:"📲",type:"android",url:"https://play.google.com/store/apps/details?id=com.gartic.mescla",desc:"Busca tu color o símbolo en los teléfonos de la mesa y tócalo antes que los demás.",rules:["Abre MESCLA de Gartic en Android. Si ya está instalada, toca Abrir en Google Play.","Crea una sala y comparte el QR o el código con el grupo.","Recuerda tu objetivo, coloca el teléfono en la mesa y sigue las indicaciones del modo elegido."]},
 {id:"amigos",name:"Amigos de Mierda",icon:"🗳️",type:"external",url:"https://amigos-de-mierda.mbckp-at.workers.dev/",desc:"Voten en secreto por la persona del grupo que mejor encaje con cada pregunta.",rules:["Entren a la misma sala desde sus teléfonos.","Lean la pregunta y voten en secreto. Se permite votar por uno mismo.","Revisen el resultado de la ronda. Gana quien reúna cinco cartas."]},
@@ -30,6 +31,7 @@ const route=g=>g.url || (g.type==="assist"?"./juegos/"+g.id+".html":"");
 const action=g=>g.type==="android"?"Google Play":g.type==="external"?"Abrir":"Jugar";
 const normalize=s=>s.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const icons={
+  "coctel": "M3 3h8v8H3zM13 3h8v8h-8zM8 13h8v8H8zM5 8l2-3 2 3M15 5h3l-3 4h3M10 18l2-3 2 3",
   "invertidas": "M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 6l5 5h8l5-5M12 11v4l-6 6m6-6 6 6",
   "mescla": "M3 4h7v7H3zM14 13h7v7h-7zM17 3l4 4-4 4-4-4zM3 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   "amigos": "M5 11 2 15v6h20v-6l-3-4M2 15h20M6 8l7-6 6 7-6 6M10 8l2 2 3-4",

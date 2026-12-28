@@ -35,7 +35,7 @@
   const matchParams=new URLSearchParams(location.search);
   if(matchParams.has("olimpiada")&&matchParams.has("partida")){
     const link=document.createElement("a");
-    const isScore=["charadas","invertidas","papelito","clave","cancion","prohibida","antifaz","dobles","stop","letras","numeros"].includes(location.pathname.split("/").pop()?.replace(".html",""));
+    const isScore=["charadas","invertidas","papelito","clave","cancion","prohibida","antifaz","dobles","stop","letras","numeros","coctel"].includes(location.pathname.split("/").pop()?.replace(".html",""));
     const target=new URL("./olimpiada.html",location.href);
     target.searchParams.set("id",matchParams.get("olimpiada"));
     target.searchParams.set("partida",matchParams.get("partida"));
@@ -56,6 +56,12 @@
     objective:"Adivina qué representas siguiendo únicamente instrucciones de movimiento.",
     steps:["Ponte de espaldas a la pantalla. Tu equipo sostiene el teléfono e inicia el turno.","El equipo describe movimientos sin nombrar la respuesta ni dar pistas sobre su significado.","Por ejemplo, «junta los pies y salta con los codos doblados» puede representar un canguro.","Cada acierto vale un punto. Al terminar el tiempo, cambien de equipo y de adivinador."],
     tool:"Pausar oculta la palabra. Puedes elegir categorías o preparar tu propia lista en Configuración."
+  };
+  gameRules.coctel={
+    title:"Cóctel de Letras",
+    objective:"Ser el primero en decir una palabra válida que contenga todas las letras de la ronda y llegar a cinco puntos.",
+    steps:["Jueguen tres o más personas. Cada participante aporta una letra por turno.","El primero en decir una palabra que incluya todas las letras, en cualquier orden, gana un punto.","El primer jugador en llegar a cinco puntos gana la partida."],
+    tool:"Añade las letras propuestas, pulsa Jugar ronda y suma el punto al ganador. Las letras repetidas se conservan. Inicia una nueva ronda para recoger otras letras; el panel del marcador permite editar nombres o reiniciar la partida."
   };
   const help=gameRules[page];
   const toolbar=document.querySelector(".top-right");
