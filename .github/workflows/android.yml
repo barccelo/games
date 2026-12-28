@@ -70,8 +70,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$BUNDLE" ]]; then
-            echo "::warning::Falta GAMES_SIGNING_BUNDLE. Publicación pendiente."
-            exit 0
+            echo "::error::Falta GAMES_SIGNING_BUNDLE: no se puede publicar una APK compatible con Obtainium."
+            exit 1
           fi
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           umask 077
