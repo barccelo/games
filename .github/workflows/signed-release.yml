@@ -1,4 +1,4 @@
-name: Publicar Games 1.1.0
+name: Publicar Games 1.2.0
 on:
   push:
     branches: [main]
@@ -14,12 +14,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/45320c5e43719368fb859a22366173727389bfdc" --jq .content | base64 -d > Games.apk
-          echo "6c29440940dc4b56da36e4af5fe71ffe345dc8b84cbb8a072b50ac69ea04149c  Games.apk" | sha256sum -c
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/a3bd4a8e06e434d265f52dffbdc7d0d0d44a9450" --jq .content | base64 -d > Games.apk
+          echo "c26e38d43f24fb2fdfd8f6549f8164b519c996b18c613dba00930ca6377620ff  Games.apk" | sha256sum -c
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Games.apk | grep -F 'certificate SHA-256 digest: 26b72ba9f278ac5f1a2a93d7167c5a6b26ebcacbc6b7faee2c879f26848a6e82'
-          if ! gh release view v1.1.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create v1.1.0 Games.apk -R "$GITHUB_REPOSITORY" --target "0e8909426566a7c8817e0ad744d6b42e64d73a5c" --title "Games 1.1.0" --notes "Interfaz unificada con iconos vectoriales, selectores y confirmaciones propios. Mejoras para pantallas pequeñas y horizontales, marcadores, Letras cruzadas y Basta. Corregida la carga inicial de La clave es."
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Games.apk | grep -F "package: name='com.barccelo.games' versionCode='3' versionName='1.2.0'"
+          if ! gh release view v1.2.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v1.2.0 Games.apk -R "$GITHUB_REPOSITORY" --target "d8c0b7eb407756d5b0c1c2b12614362e3bee3bd2" --title "Games 1.2.0" --notes "Nuevo juego Cóctel de Letras: aportes de letras, rondas, marcador para personas/equipos, victoria a cinco puntos e integración con Olimpiada. Actualización compatible con Obtainium."
           fi
-          gh release view v1.1.0 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx Games.apk
-          gh release download v1.1.0 -R "$GITHUB_REPOSITORY" -p Games.apk -D verify
+          gh release view v1.2.0 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx Games.apk
+          gh release download v1.2.0 -R "$GITHUB_REPOSITORY" -p Games.apk -D verify
           cmp Games.apk verify/Games.apk
