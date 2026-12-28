@@ -27,7 +27,7 @@ const games=[
 ];
 const $ = id => document.getElementById(id);
 const labels={assist:"Con teléfono",guide:"Solo reglas",external:"En línea",android:"Android"};
-const route=g=>g.url || (g.type==="assist"?"./juegos/"+g.id+".html":"");
+const route=g=>g.url || ((g.type==="assist"||["cadena","ia","dark","mentiroso"].includes(g.id))?"./juegos/"+g.id+".html":"");
 const action=g=>g.type==="android"?"Google Play":g.type==="external"?"Abrir":"Jugar";
 const normalize=s=>s.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const icons={
