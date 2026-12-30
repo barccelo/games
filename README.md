@@ -16,8 +16,9 @@ Las aplicaciones ya publicadas se abren en sus respectivas direcciones. Las herr
 
 El preparador de roscos tiene una pantalla de consulta por letra, independiente del juego Pasapalabras.
 
-El catálogo reúne 25 juegos. Las tarjetas, los filtros y las reglas se construyen desde catalogo.js. Olimpiada mantiene su selector en juegos/olimpiada-core.js.
+El catálogo reúne 26 juegos. Las tarjetas, los filtros y las reglas se construyen desde catalogo.js. Olimpiada mantiene su selector en juegos/olimpiada-core.js.
 
+- [STOP](juegos/stop-app/index.html) incluye la interfaz íntegra de [barccelo/stop](https://github.com/barccelo/stop): categorías Normal y Alizabeth, escritura con el dedo o teclado, revisión y puntuación por rondas. Se empaqueta localmente en Android y no necesita conexión; el marcador de STOP se registra manualmente en Olimpiada. Sus partidas son locales a este navegador o aplicación y no se sincronizan con la web independiente.
 - [Charadas invertidas](juegos/invertidas.html) comparte el reloj de Charadas y tiene su propio marcador, borrador y banco de 711 conceptos. El equipo da instrucciones de movimiento a quien adivina de espaldas a la pantalla.
 - [MESCLA](https://play.google.com/store/apps/details?id=com.gartic.mescla) se abre desde Google Play en Android.
 - [Amigos de Mierda](https://amigos-de-mierda.mbckp-at.workers.dev/) utiliza la entrada pública del juego. Los resultados de ambos juegos externos se anotan manualmente en Olimpiada.

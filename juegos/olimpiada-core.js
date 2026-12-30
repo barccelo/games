@@ -7,7 +7,7 @@
     ["amigos","Amigos de Mierda","https://amigos-de-mierda.mbckp-at.workers.dev/"],
     ["charadas","Charadas Pro Max","./charadas.html"],["clave","La clave es","./clave.html"],
     ["conecta","Conecta 8","https://conectaocho.mbckp-at.workers.dev"],
-    ["ia","Lo dice la IA",""],["stop","Stop rodado","./stop.html"],
+    ["ia","Lo dice la IA",""],["stop-app","STOP","./stop-app/index.html"],["stop","Stop rodado","./stop.html"],
     ["dark","Dark stories",""],["mentiroso","Mentiroso",""],
     ["papelito","Papelito","./papelito.html"],["letras","Letras cruzadas","./letras.html"],
     ["numeros","Números cruzados","./numeros.html"],["alphabetics","Alphabetics","./alphabetics.html"],
