@@ -260,3 +260,28 @@ body:has(.shell),body:has(.wrap){background:var(--g-bg);color:var(--g-ink)}
   [data-duel=letras] details.duel-custom{margin:6px auto 2px}
   [data-duel=letras] details.duel-custom:not([open]){padding-block:2px}
 }
+
+/* Shared scoreboard heading: the actions are one horizontal group at every width. */
+.wrap .sc-section-heading{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:8px 12px;min-width:0;
+}
+.wrap .sc-section-heading>h2{
+  flex:1 1 auto;min-width:0;margin:0;line-height:1.2;
+}
+.wrap .sc-header-actions{
+  display:flex;flex:0 1 auto;flex-wrap:nowrap;align-items:stretch;
+  gap:8px;min-width:0;max-width:100%;margin-inline-start:auto;
+}
+.wrap .sc-header-actions>button{
+  flex:1 1 0;min-width:0;min-height:44px;margin:0;padding:8px 10px;
+  font-size:13px;line-height:1.2;text-align:center;white-space:normal;
+  overflow-wrap:normal;word-break:normal;justify-content:center;
+}
+.wrap .sc-header-actions>button svg{flex:none;width:18px;height:18px}
+@media(max-width:520px){
+  .wrap .sc-section-heading--paired>h2{flex:1 0 100%}
+  .wrap .sc-section-heading--paired .sc-header-actions{
+    flex:1 1 100%;margin-inline-start:0;
+  }
+}

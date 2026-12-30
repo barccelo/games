@@ -80,8 +80,27 @@
       if(!await GamesUI.confirm("¿Poner los puntos a cero sin cambiar el turno?"))return;
       state.players.forEach(p=>p.score=0);onReset?.();notify();
     });
-    if(box)box.before(quickReset);
-    else document.querySelector(".challenge-stage")?.after(quickReset);
+    // Keep the scoreboard title and its two actions together. The existing
+    // participant button is moved, not recreated, so its listener/ID survives.
+    if(box){
+      const previous=box.previousElementSibling;
+      const heading=previous?.matches("h2")?previous:previous?.matches(".row.between")?previous.querySelector(":scope > h2"):null;
+      if(heading){
+        const header=make("div",{class:"sc-section-heading"});
+        const actions=make("div",{class:"sc-header-actions",role:"group","aria-label":"Acciones del marcador"});
+        const existing=heading===previous?[]:Array.from(previous.querySelectorAll(":scope > button"));
+        previous.before(header);
+        header.append(heading,actions);
+        existing.forEach(button=>actions.append(button));
+        if(existing.length){
+          header.classList.add("sc-section-heading--paired");
+          quickReset.innerHTML=svg("restart")+' <span>Reiniciar</span>';
+          quickReset.title="Reiniciar marcador";
+        }
+        actions.append(quickReset);
+        if(previous!==heading&&!previous.children.length)previous.remove();
+      }else box.before(quickReset);
+    }else document.querySelector(".challenge-stage")?.after(quickReset);
     const card=(p,i,editor=false)=>`
       <article class="sc-card ${state.active===i?"is-active":""}" style="--sc-accent:${p.color}">
         <div class="sc-head">

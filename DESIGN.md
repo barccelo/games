@@ -10,6 +10,8 @@ El catálogo y los juegos locales usan juegos/interfaz.css y juegos/interfaz.js.
 - Usa await GamesUI.confirm(mensaje) antes de ejecutar una acción que pueda borrar una partida. Conserva una salida por cancelación y comprueba Atrás en Android.
 - Los controles deben ocupar espacio en la cuadrícula o en el flujo del documento. Reserva las capas flotantes para ventanas modales. Da al contenido largo espacio para crecer.
 
+En el marcador compartido, conserva juntos «Participantes» / «Reiniciar» en una sola fila. El título puede pasar a una fila independiente en móvil; los botones no deben apilarse.
+
 ## Revisión antes de publicar
 
 1. Abre catálogo, juego, configuración, marcador y reglas a 320 × 568, 412 × 915, 740 × 360 y 1024 × 768. Comprueba visualmente las áreas de toque. Verifica que el ancho desplazable del documento sea igual al ancho visible.
