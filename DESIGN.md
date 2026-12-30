@@ -19,3 +19,6 @@ En el marcador compartido, conserva juntos «Participantes» / «Reiniciar» en 
 3. En Basta prueba los dos tableros en ambas orientaciones, con pausa, varias respuestas y deshacer. En Letras cruzadas comprueba que las letras y la puntuación sigan visibles al generar otra pareja.
 4. Prueba Escape, Atrás, cancelación y confirmación con un diálogo encima del marcador. Comprueba que la partida solo cambie al confirmar.
 5. Verifica la web y el APK firmado. Incrementa versionCode y versionName en cada publicación y conserva el certificado de firma.
+
+### STOP en línea
+El selector de modo no altera la partida local. La pantalla de sala y sus acciones deben conservar botones juntos por filas, incluso en 320 px. El código de ocho caracteres debe verse completo. El anfitrión puede pausar, reanudar con las respuestas intactas, puntuar y cerrar una ronda. Los invitados no disponen de controles de anfitrión. Las respuestas y trazos permanecen en el dispositivo; el servicio WebSocket de STOP solo sincroniza eventos de sala y puntuaciones.

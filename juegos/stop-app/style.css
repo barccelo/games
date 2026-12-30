@@ -12,3 +12,4 @@
 .overview .quickscore button.selected{background:#e8f2ff;border-color:#007aff;color:#007aff}
 .overview .quickscore button:not(.selected):hover{background:#edf5ff}
 @media(orientation:landscape) and (max-height:540px){.overview .quickscore button{min-height:29px;height:29px}.overview .quickscore{padding-bottom:6px}}
+.onlineentry{display:flex;align-items:center;justify-content:space-between;gap:8px;text-decoration:none;background:#e8f2ff;color:#0066d6;font-weight:650;border-radius:14px;padding:14px 16px;margin:20px 0;min-height:50px}.onlineentry span{font-size:12px;font-weight:500;text-align:right}
