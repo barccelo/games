@@ -90,13 +90,24 @@ public final class MainActivity extends Activity {
       }
     });
     web.addJavascriptInterface(new Exporter(),"GamesExport");
-    web.loadUrl(HOME);
+    if(!openHostActivation(getIntent()))web.loadUrl(HOME);
+  }
+  private boolean openHostActivation(Intent intent){
+    Uri uri=intent==null?null:intent.getData();
+    if(web==null||uri==null||!"games-stop".equals(uri.getScheme())||!"activate".equals(uri.getHost()))return false;
+    String token=uri.getFragment();
+    if(token==null||token.length()>1024||!token.matches("[-A-Za-z0-9_]+\\.[-A-Za-z0-9_]+"))return false;
+    web.loadUrl(HOME+"juegos/stop-app/activate.html#"+token);return true;
+  }
+  @Override protected void onNewIntent(Intent intent){
+    super.onNewIntent(intent);setIntent(intent);openHostActivation(intent);
   }
   private WebResourceResponse missing(){
     return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",null,new ByteArrayInputStream(new byte[0]));
   }
   private void message(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
   public final class Exporter {
+    @JavascriptInterface public boolean isGamesApp(){return true;}
     @JavascriptInterface public void save(String name,String text){
       runOnUiThread(()->{
         if(web.getUrl()==null||!web.getUrl().startsWith(HOME+"juegos/olimpiada.html")||exportData!=null)return;

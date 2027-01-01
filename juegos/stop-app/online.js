@@ -9,7 +9,8 @@ let sharedAnswers={},reviewIndex=0,answerPublishError='',reviewDialog=null,propo
 let scoreInFlight=null,scoreSeq=0,scoreAckKey=null,scoreError='',scoreTimer=null,scoreAckTimer=null;
 const params=new URLSearchParams(location.search),inviteOnly=params.has('room');
 const queryRoom=(params.get('room')||'').toUpperCase();
-let pendingHostKey='',announcedStop='',announcementTimer=null;
+if(!inviteOnly&&params.get('host')==='1')entryMode='create';
+let announcedStop='',announcementTimer=null;
 const validCode=v=>/^[A-HJ-NP-Z2-9]{8}$/.test(v);
 const defaultCats=[...state.cats],letters='ABCDEFGHIJLMNOPRSTUV';
 function read(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
@@ -32,24 +33,24 @@ function page(inner){
   app.innerHTML='<div class="page onlinepage"><div class="top">'+(inviteOnly?'<span class="eyebrow">Invitación a sala</span>':'<a href="index.html" id="offlineBack">'+icon('back')+' STOP local</a>')+'<span class="onlinebadge">En línea</span></div>'+inner+'</div>';
   bind('offlineBack',e=>{if(session){e.preventDefault();leaveRoom()}});
 }
-function rememberedHostKey(){try{return sessionStorage.getItem('stop-host-key')||''}catch{return ''}}
-function rememberHostKey(key){try{if(key)sessionStorage.setItem('stop-host-key',key)}catch{}}
+const deviceKey='stop-host-device-v1';
+function deviceToken(){return read(deviceKey)||''}
+try{sessionStorage.removeItem('stop-host-key')}catch{}
 function entry(){
   const initialName=read('stop-online-name')||'',creating=!inviteOnly&&entryMode==='create',badInvite=inviteOnly&&!validCode(queryRoom);
   if(inviteOnly)entryMode='join';
   page('<h1>'+(inviteOnly?'Entrar a STOP':'STOP en línea')+'</h1><p>'+(inviteOnly?'Únete a la sala de esta invitación.':'Una sala, la misma letra y las mismas rondas.')+'</p>'+
     (inviteOnly?'':'<div class="segment"><button id="modeJoin" class="'+(!creating?'active':'')+'">Unirse a una sala</button><button id="modeCreate" class="'+(creating?'active':'')+'">Crear sala</button></div>')+
     '<form id="entryForm"><label for="playerName">Tu nombre</label><input id="playerName" required maxlength="24" autocomplete="nickname" placeholder="Nombre" value="'+esc(initialName)+'">'+
-    (creating?'<label for="hostKey">Clave de anfitrión</label><input id="hostKey" type="password" required maxlength="128" autocomplete="current-password" placeholder="Clave privada" value="'+esc(rememberedHostKey())+'"><label for="catInput">Categorías (una por línea)</label><textarea id="catInput" maxlength="720">'+esc(defaultCats.join('\n'))+'</textarea>':
+    (creating?(!deviceToken()?'<p class="hostactivationnote">Este navegador o app aún no está activado como anfitrión. Abre tu enlace privado de activación una sola vez.</p>':'<p class="hostactivated">Anfitrión activado en este dispositivo.</p>')+'<label for="catInput">Categorías (una por línea)</label><textarea id="catInput" maxlength="720">'+esc(defaultCats.join('\n'))+'</textarea>':
       '<label for="codeInput">Código de sala</label><input id="codeInput" required maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="8 caracteres" value="'+esc(validCode(queryRoom)?queryRoom:'')+'" '+(inviteOnly?'readonly':'')+'>')+
-    '<div class="actions"><button class="primary" type="submit" '+(badInvite?'disabled':'')+'>'+(creating?'Crear sala':'Entrar')+'</button></div></form><p id="entryError" class="onlineerror" role="alert">'+esc(badInvite?'La invitación no contiene un código válido. Pide un enlace nuevo.':errorText)+'</p><p class="footnote">Hasta 20 participantes · Los dibujos solo se comparten al abrir la revisión.</p>');
+    '<div class="actions"><button class="primary" type="submit" '+(badInvite||(creating&&!deviceToken())?'disabled':'')+'>'+(creating?'Crear sala':'Entrar')+'</button></div></form><p id="entryError" class="onlineerror" role="alert">'+esc(badInvite?'La invitación no contiene un código válido. Pide un enlace nuevo.':errorText)+'</p><p class="footnote">Hasta 20 participantes · Los dibujos solo se comparten al abrir la revisión.</p>');
   bind('modeJoin',()=>{entryMode='join';errorText='';entry()});bind('modeCreate',()=>{if(!inviteOnly){entryMode='create';errorText='';entry()}});
-  el('entryForm').onsubmit=e=>{e.preventDefault();const name=el('playerName').value.trim();if(!name||badInvite)return;
+  el('entryForm').onsubmit=e=>{e.preventDefault();const name=el('playerName').value.trim();if(!name||badInvite||(creating&&!deviceToken()))return;
     const mode=creating?'create':'join',code=creating?makeCode():el('codeInput').value.trim().toUpperCase();
     if(!validCode(code)||(inviteOnly&&code!==queryRoom)){el('entryError').textContent='La invitación no contiene un código válido.';return}
     const cats=creating?el('catInput').value.split('\n').map(x=>x.trim()).filter(Boolean):[];
     if(creating&&(!cats.length||cats.length>20||cats.some(x=>x.length>35)||new Set(cats.map(x=>x.toLowerCase())).size!==cats.length)){el('entryError').textContent='Elige de 1 a 20 categorías distintas (máximo 35 caracteres).';return}
-    pendingHostKey=creating?el('hostKey').value:'';
     put('stop-online-name',name);session={code,name,token:makeToken(),mode,cats};remember();tries=0;manuallyClosed=false;errorText='';connect();
   };
 }
@@ -58,9 +59,9 @@ function connect(){
   clearTimeout(reconnectTimer);if(socket){socket.onclose=null;socket.close()}
   connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);renderOnline();
   const ws=new WebSocket(endpoint+session.code);socket=ws;
-  ws.onopen=()=>{if(ws!==socket)return;ws.send(JSON.stringify({type:session.joined?'resumeConnection':session.mode==='create'?'create':'join',protocol:4,name:session.name,token:session.token,cats:session.cats,...(session.mode==='create'&&!session.joined?{hostKey:pendingHostKey}:{})}))};
+  ws.onopen=()=>{if(ws!==socket)return;ws.send(JSON.stringify({type:session.joined?'resumeConnection':session.mode==='create'?'create':'join',protocol:5,name:session.name,token:session.token,cats:session.cats,...(session.mode==='create'&&!session.joined?{deviceToken:deviceToken()}:{})}))};
   ws.onmessage=e=>{if(ws!==socket)return;let m;try{m=JSON.parse(e.data)}catch{return}
-    if(m.type==='welcome'){connected=true;pending=false;tries=0;errorText='';me=m.id;if(pendingHostKey){rememberHostKey(pendingHostKey);pendingHostKey=''}session.joined=true;remember();scoreAckKey=JSON.stringify(m.state.scoreDetails?.[me]??null);applyRoom(m.state,true)}
+    if(m.type==='welcome'){connected=true;pending=false;tries=0;errorText='';me=m.id;session.joined=true;remember();scoreAckKey=JSON.stringify(m.state.scoreDetails?.[me]??null);applyRoom(m.state,true)}
     else if(m.type==='state'){pending=false;applyRoom(m.state,false)}
     else if(m.type==='scoreAck'){
       if(scoreInFlight&&scoreInFlight.seq===m.seq&&scoreInFlight.round===m.round){
@@ -72,7 +73,7 @@ function connect(){
       if(scoreInFlight&&scoreInFlight.seq===m.seq){clearTimeout(scoreAckTimer);scoreInFlight=null;scoreError=m.message;toast(m.message);if(state.screen==='review')updateReviewOnline()}
     }
     else if(m.type==='answers'){if(room?.round===m.round&&room.phase==='review'){sharedAnswers[m.id]=m.data;if(state.screen==='review')updateReviewOnline()}}
-    else if(m.type==='error'){pending=false;errorText=m.message;if(!connected){endSession(m.message);return}
+    else if(m.type==='error'){pending=false;errorText=m.message;if(!connected){if(session?.mode==='create'&&/no está activado/i.test(m.message))del(deviceKey);endSession(m.message);return}
       if(/respuestas|dibujo|categorías/i.test(m.message)&&room?.phase==='review')answerPublishError=m.message;
       toast(m.message);if(state.screen==='review')updateReviewOnline();else renderOnline()}
     else if(['closed','left','replaced'].includes(m.type))endSession(m.type==='closed'?'La sala se cerró.':m.type==='replaced'?'La sesión se abrió en otra pestaña.':'Saliste de la sala.',m.type==='replaced');
@@ -122,7 +123,7 @@ function command(type,more={}){
 }
 function endSession(message,preserve=false){
   manuallyClosed=true;clearTimeout(reconnectTimer);if(socket){socket.onclose=null;socket.close();socket=null}
-  clearTimeout(announcementTimer);el('stopAnnouncement')?.remove();announcedStop='';pendingHostKey='';
+  clearTimeout(announcementTimer);el('stopAnnouncement')?.remove();announcedStop='';
   if(session&&!preserve){del(draftKey());del(sessionKey)}session=null;room=null;me=null;connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);state.current=null;state.onlineRound=0;sharedAnswers={};errorText=message;entry();
 }
 function leaveRoom(){if(!session)return;if(!confirm(host()?'¿Cerrar la sala para todos?':'¿Salir de esta sala?'))return;if(connected)command(host()?'close':'leave');else endSession('Saliste de la sala.')}

@@ -1,0 +1,7 @@
+.activation{max-width:480px;padding-top:max(36px,env(safe-area-inset-top))}
+.activation h1{font-size:30px;margin:18px 0 8px;letter-spacing:-.8px}
+.activation p{color:#62626a;margin:8px 0 18px}
+.activation .primary{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.activation [hidden]{display:none!important}
+.activation #activationStatus{font-size:14px}
+.activation .onlinebadge{display:inline-block;background:#e8f2ff;color:#0066d6;padding:6px 10px;border-radius:99px;font-size:12px;font-weight:650}
