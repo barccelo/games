@@ -142,7 +142,7 @@ function letterSheet(){
 function stopOnline(){
   finishStroke();const missing=emptyAnswers(state.current);
   if(!missing.length){closeMenu();command('stop');return}
-  sheet('<div class="handle"></div><div class="row"><h2>¿Hacer STOP?</h2>'+ib('sheetClose','x','Cerrar')+'</div><p>Quedan '+missing.length+' '+(missing.length===1?'casilla vacía':'casillas vacías')+'. Si terminas, podrás puntuarlas con 0.</p><div class="onlinepair"><button id="keepWriting" class="secondary">Seguir escribiendo</button><button id="confirmStop" class="primary">Terminar</button></div>');
+  sheet('<div class="handle"></div><div class="row"><h2>¿Hacer STOP?</h2>'+ib('sheetClose','x','Cerrar')+'</div><p>Quedan '+missing.length+' '+(missing.length===1?'casilla vacía':'casillas vacías')+'. Si terminas, podrás puntuarlas con 0.</p><div class="onlinepair"><button id="keepWriting" class="secondary">Seguir escribiendo</button><button id="confirmStop" class="primary">Terminar STOP</button></div>');
   bind('keepWriting',closeMenu);bind('confirmStop',()=>{closeMenu();command('stop')});
 }
 stopRound=stopOnline;
@@ -166,7 +166,7 @@ function allAnswers(){return {...sharedAnswers,...(me&&state.current?{[me]:share
 function scoreClass(v){return v===0?'zero':v===50?'repeat':v===100?'unique':'unscored'}
 function answerMarkup(data,c){if(!data)return '<span class="empty">Sin compartir</span>';return inkSVG(core.unpack(data),c)}
 function scoreLabel(v){return v===0?'No válida':v===50?'Repetida':v===100?'Única':'Sin puntuar'}
-function scoreTag(v){return '<span class="livescore score-'+scoreClass(v)+'">'+(v===null||v===undefined?'Sin puntuar':v+' pts')+'</span>'}
+function scoreTag(v){return '<span class="livescore score-'+scoreClass(v)+'">'+(v===null||v===undefined?'<span class="score-long">Sin puntuar</span><span class="score-short" aria-hidden="true">—</span>':v+' pts')+'</span>'}
 function scoreButtons(score,empty,detail=false){
   return [0,50,100].map(v=>'<button type="button" '+(detail?'data-detail-score':'data-score-value')+'="'+v+'" class="score-'+scoreClass(v)+(score===v?' selected':'')+'" aria-pressed="'+(score===v)+'" '+(empty&&v!==0?'disabled':'')+'>'+v+'<small>'+scoreLabel(v)+'</small></button>').join('');
 }
@@ -201,9 +201,11 @@ function reviewOnline(){
   reviewIndex=Math.max(0,Math.min(reviewIndex,room.cats.length-1));draftSave();
   app.innerHTML='<section class="review online-review live-review"><div class="reviewtop"><div><h1>Puntuar ronda '+room.round+'</h1><div class="eyebrow">Letra '+esc(room.letter)+' · Puntuación en vivo</div></div><span class="onlinebadge">En línea</span></div>'+
     '<nav class="reviewcategories" aria-label="Categorías de la ronda"></nav><div id="reviewContent"></div>'+
-    '<div class="livecontrols"><div class="livescorehead"><div><strong>Tu puntuación</strong><span id="myScoreHint" class="eyebrow"></span></div><span id="myCurrentScore"></span></div><div class="scorebuttons" role="group" aria-label="Puntuar tu respuesta" id="myScoreButtons"></div></div>'+
+    '<div class="liveactions"><div class="livecontrols"><div class="livescorehead"><div><strong>Tu puntuación</strong><span id="myScoreHint" class="eyebrow"></span></div><span id="myCurrentScore"></span></div><div class="scorebuttons" role="group" aria-label="Puntuar tu respuesta" id="myScoreButtons"></div></div>'+
     '<div class="onlineReviewPanel"><div id="onlineReviewStatus" role="status"></div><button id="retryScores" class="textaction" hidden>Reintentar sincronización</button>'+
-    (host()?'<div class="onlinepair"><button id="resumeReview" class="secondary">Reanudar</button><button id="finishRound" class="primary">Cerrar ronda</button></div>':'')+'</div></section>';
+    '<button id="nextReviewBottom" class="review-next-bottom">Siguiente categoría'+icon('right')+'</button>'+
+    (host()?'<div class="onlinepair"><button id="resumeReview" class="secondary">Reanudar</button><button id="finishRound" class="primary">Cerrar ronda</button></div>':'')+'</div></div></section>';
+  bind('nextReviewBottom',()=>{if(reviewIndex<room.cats.length-1){reviewIndex++;updateReviewOnline();document.querySelector('.reviewcat.active')?.scrollIntoView({block:'nearest',inline:'nearest'});window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}});
   bind('resumeReview',()=>{if(confirm('¿Reanudar la misma letra? Se conservarán las respuestas y se anularán los puntos provisionales.'))command('resume')});
   bind('finishRound',()=>{const all=room.players.every(p=>Object.hasOwn(room.scores,p.id));if(all||confirm('Faltan puntuaciones. ¿Cerrar y asignar 0 a quienes no terminaron?'))command('finish',{force:!all})});
   bind('retryScores',()=>{scoreError='';scoreAckKey=null;updateReviewOnline()});
@@ -218,7 +220,7 @@ function updateReviewOnline(){
   strip.querySelectorAll('[data-review-cat]').forEach(b=>b.onclick=()=>{reviewIndex=+b.dataset.reviewCat;updateReviewOnline();document.querySelector('.reviewcat.active')?.scrollIntoView({block:'nearest',inline:'nearest'})});
   const focused=content.contains(document.activeElement)?document.activeElement?.dataset?.player:null;
   content.innerHTML='<div class="review-category-head"><button id="catPrev" class="icon" aria-label="Categoría anterior" '+(c===0?'disabled':'')+'>'+icon('left')+'</button><div><h2>'+esc(room.cats[c])+'</h2><span class="eyebrow">'+(c+1)+' de '+room.cats.length+' · Respuestas en vivo</span></div><button id="catNext" class="icon" aria-label="Categoría siguiente" '+(c===room.cats.length-1?'disabled':'')+'>'+icon('right')+'</button></div>'+
-    '<div class="livecards">'+room.players.map(p=>{
+    '<div class="livecards" data-count="'+room.players.length+'" data-density="'+(room.players.length<=4?'normal':room.players.length<=8?'compact':'dense')+'">'+room.players.map(p=>{
       const a=answers[p.id],v=p.id===me?score:room.scoreDetails?.[p.id]?.[c];
       return '<button class="livecard live-'+scoreClass(v)+(p.id===me?' is-mine':'')+'" data-player="'+esc(p.id)+'" aria-label="'+esc(p.name)+' · '+scoreLabel(v)+'. Ver respuesta"><span class="livecardhead"><span class="livecardname">'+esc(p.name)+(p.id===me?' · Tú':'')+'</span>'+scoreTag(v)+'</span><span class="livepreview">'+answerMarkup(a,c)+'</span></button>';
     }).join('')+'</div>';
@@ -226,6 +228,7 @@ function updateReviewOnline(){
   bind('catPrev',()=>{if(reviewIndex>0){reviewIndex--;updateReviewOnline()}});
   bind('catNext',()=>{if(reviewIndex<room.cats.length-1){reviewIndex++;updateReviewOnline()}});
   content.querySelectorAll('[data-player]').forEach(b=>b.onclick=()=>showPlayerDetail(b.dataset.player));
+  const next=el('nextReviewBottom');next.disabled=c===room.cats.length-1;next.innerHTML=(next.disabled?'Última categoría':'Siguiente categoría')+icon('right');
   el('myScoreHint').textContent=room.cats[c]+' · Se guarda al tocar';
   el('myCurrentScore').innerHTML=scoreTag(score);
   const buttons=el('myScoreButtons');buttons.innerHTML=scoreButtons(score,!core.hasAnswer(answers[me]?.[c]));
