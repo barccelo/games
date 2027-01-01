@@ -6,3 +6,4 @@
 .categorytitle::after{content:"";width:7px;height:7px;flex:none;border-right:2px solid #8e8e95;border-bottom:2px solid #8e8e95;transform:translateY(-2px) rotate(45deg)}
 .writestop{margin-left:10px}
 .writestop[hidden],.stop[hidden]{display:none!important}
+.empty-stop,#confirmEmptyStop{background:#fff0ef;color:#bc2821;border:1px solid #f1c3bf;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:650}

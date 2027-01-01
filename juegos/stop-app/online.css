@@ -155,3 +155,14 @@
 @media(min-width:700px){
   .livecards[data-density="normal"]{max-width:640px;width:100%;margin-inline:auto}
 }
+
+/* STOP is a short shared transition, not a blocking confirmation. */
+.stop-announcement{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:24px;background:#f5f5f7f5;color:#1d1d1f;text-align:center;animation:stop-arrive .18s ease-out}
+.stop-announcement strong{font-size:clamp(54px,15vw,108px);letter-spacing:-.07em;line-height:1;color:#d82c24}
+.stop-announcement span{font-size:clamp(20px,5vw,32px);font-weight:650;overflow-wrap:anywhere;max-width:100%}
+@keyframes stop-arrive{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+.empty-stop,.stop-confirm{background:#fff0ef;color:#bc2821;border:1px solid #f1c3bf;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:650}
+.empty-stop{font-size:14px}
+.empty-stop[hidden]{display:none!important}
+.stop-confirm{width:100%}
+@media(prefers-reduced-motion:reduce){.stop-announcement{animation:none}}

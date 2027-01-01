@@ -7,7 +7,9 @@ const core=StopRoomCore;
 let commandSerial=0,session=null,room=null,me=null,socket=null,connected=false,tries=0,reconnectTimer=null,manuallyClosed=false,pending=false,errorText='',entryMode='join';
 let sharedAnswers={},reviewIndex=0,answerPublishError='',reviewDialog=null,proposedLetter='',cachedOwn=null;
 let scoreInFlight=null,scoreSeq=0,scoreAckKey=null,scoreError='',scoreTimer=null,scoreAckTimer=null;
-const queryRoom=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
+const params=new URLSearchParams(location.search),inviteOnly=params.has('room');
+const queryRoom=(params.get('room')||'').toUpperCase();
+let pendingHostKey='',announcedStop='',announcementTimer=null;
 const validCode=v=>/^[A-HJ-NP-Z2-9]{8}$/.test(v);
 const defaultCats=[...state.cats],letters='ABCDEFGHIJLMNOPRSTUV';
 function read(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
@@ -27,20 +29,27 @@ closeMenu=function(){reviewDialog=null;gameCloseMenu()};
 function resetScreen(){finishStroke();closeMenu();if(observer)observer.disconnect();canvas=null;ctx=null;activeStroke=null;activePointer=null;document.body.classList.remove('is-writing')}
 function page(inner){
   resetScreen();state.screen='online-room';
-  app.innerHTML='<div class="page onlinepage"><div class="top"><a href="index.html" id="offlineBack">'+icon('back')+' STOP local</a><span class="onlinebadge">En línea</span></div>'+inner+'</div>';
+  app.innerHTML='<div class="page onlinepage"><div class="top">'+(inviteOnly?'<span class="eyebrow">Invitación a sala</span>':'<a href="index.html" id="offlineBack">'+icon('back')+' STOP local</a>')+'<span class="onlinebadge">En línea</span></div>'+inner+'</div>';
   bind('offlineBack',e=>{if(session){e.preventDefault();leaveRoom()}});
 }
+function rememberedHostKey(){try{return sessionStorage.getItem('stop-host-key')||''}catch{return ''}}
+function rememberHostKey(key){try{if(key)sessionStorage.setItem('stop-host-key',key)}catch{}}
 function entry(){
-  const initialName=read('stop-online-name')||'';
-  page('<h1>STOP en línea</h1><p>Una sala, la misma letra y las mismas rondas.</p><div class="segment"><button id="modeJoin" class="'+(entryMode==='join'?'active':'')+'">Unirse a una sala</button><button id="modeCreate" class="'+(entryMode==='create'?'active':'')+'">Crear sala</button></div><form id="entryForm"><label for="playerName">Tu nombre</label><input id="playerName" required maxlength="24" autocomplete="nickname" placeholder="Nombre" value="'+esc(initialName)+'">'+
-    (entryMode==='join'?'<label for="codeInput">Código de sala</label><input id="codeInput" required maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="8 caracteres" value="'+esc(validCode(queryRoom)?queryRoom:'')+'">':'<label for="catInput">Categorías (una por línea)</label><textarea id="catInput" maxlength="720">'+esc(defaultCats.join('\n'))+'</textarea>')+
-    '<div class="actions"><button class="primary" type="submit">'+(entryMode==='join'?'Entrar':'Crear sala')+'</button></div></form><p id="entryError" class="onlineerror" role="alert">'+esc(errorText)+'</p><p class="footnote">Hasta 20 participantes · Los dibujos solo se comparten al abrir la revisión.</p>');
-  bind('modeJoin',()=>{entryMode='join';errorText='';entry()});bind('modeCreate',()=>{entryMode='create';errorText='';entry()});
-  el('entryForm').onsubmit=e=>{e.preventDefault();const name=el('playerName').value.trim();if(!name)return;
-    const mode=entryMode,code=mode==='create'?makeCode():el('codeInput').value.trim().toUpperCase();
-    if(!validCode(code)){el('entryError').textContent='Introduce los 8 caracteres del código.';return}
-    const cats=mode==='create'?el('catInput').value.split('\n').map(x=>x.trim()).filter(Boolean):[];
-    if(mode==='create'&&(!cats.length||cats.length>20||cats.some(x=>x.length>35)||new Set(cats.map(x=>x.toLowerCase())).size!==cats.length)){el('entryError').textContent='Elige de 1 a 20 categorías distintas (máximo 35 caracteres).';return}
+  const initialName=read('stop-online-name')||'',creating=!inviteOnly&&entryMode==='create',badInvite=inviteOnly&&!validCode(queryRoom);
+  if(inviteOnly)entryMode='join';
+  page('<h1>'+(inviteOnly?'Entrar a STOP':'STOP en línea')+'</h1><p>'+(inviteOnly?'Únete a la sala de esta invitación.':'Una sala, la misma letra y las mismas rondas.')+'</p>'+
+    (inviteOnly?'':'<div class="segment"><button id="modeJoin" class="'+(!creating?'active':'')+'">Unirse a una sala</button><button id="modeCreate" class="'+(creating?'active':'')+'">Crear sala</button></div>')+
+    '<form id="entryForm"><label for="playerName">Tu nombre</label><input id="playerName" required maxlength="24" autocomplete="nickname" placeholder="Nombre" value="'+esc(initialName)+'">'+
+    (creating?'<label for="hostKey">Clave de anfitrión</label><input id="hostKey" type="password" required maxlength="128" autocomplete="current-password" placeholder="Clave privada" value="'+esc(rememberedHostKey())+'"><label for="catInput">Categorías (una por línea)</label><textarea id="catInput" maxlength="720">'+esc(defaultCats.join('\n'))+'</textarea>':
+      '<label for="codeInput">Código de sala</label><input id="codeInput" required maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="8 caracteres" value="'+esc(validCode(queryRoom)?queryRoom:'')+'" '+(inviteOnly?'readonly':'')+'>')+
+    '<div class="actions"><button class="primary" type="submit" '+(badInvite?'disabled':'')+'>'+(creating?'Crear sala':'Entrar')+'</button></div></form><p id="entryError" class="onlineerror" role="alert">'+esc(badInvite?'La invitación no contiene un código válido. Pide un enlace nuevo.':errorText)+'</p><p class="footnote">Hasta 20 participantes · Los dibujos solo se comparten al abrir la revisión.</p>');
+  bind('modeJoin',()=>{entryMode='join';errorText='';entry()});bind('modeCreate',()=>{if(!inviteOnly){entryMode='create';errorText='';entry()}});
+  el('entryForm').onsubmit=e=>{e.preventDefault();const name=el('playerName').value.trim();if(!name||badInvite)return;
+    const mode=creating?'create':'join',code=creating?makeCode():el('codeInput').value.trim().toUpperCase();
+    if(!validCode(code)||(inviteOnly&&code!==queryRoom)){el('entryError').textContent='La invitación no contiene un código válido.';return}
+    const cats=creating?el('catInput').value.split('\n').map(x=>x.trim()).filter(Boolean):[];
+    if(creating&&(!cats.length||cats.length>20||cats.some(x=>x.length>35)||new Set(cats.map(x=>x.toLowerCase())).size!==cats.length)){el('entryError').textContent='Elige de 1 a 20 categorías distintas (máximo 35 caracteres).';return}
+    pendingHostKey=creating?el('hostKey').value:'';
     put('stop-online-name',name);session={code,name,token:makeToken(),mode,cats};remember();tries=0;manuallyClosed=false;errorText='';connect();
   };
 }
@@ -49,9 +58,9 @@ function connect(){
   clearTimeout(reconnectTimer);if(socket){socket.onclose=null;socket.close()}
   connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);renderOnline();
   const ws=new WebSocket(endpoint+session.code);socket=ws;
-  ws.onopen=()=>{if(ws!==socket)return;ws.send(JSON.stringify({type:session.joined?'resumeConnection':session.mode==='create'?'create':'join',protocol:3,name:session.name,token:session.token,cats:session.cats}))};
+  ws.onopen=()=>{if(ws!==socket)return;ws.send(JSON.stringify({type:session.joined?'resumeConnection':session.mode==='create'?'create':'join',protocol:4,name:session.name,token:session.token,cats:session.cats,...(session.mode==='create'&&!session.joined?{hostKey:pendingHostKey}:{})}))};
   ws.onmessage=e=>{if(ws!==socket)return;let m;try{m=JSON.parse(e.data)}catch{return}
-    if(m.type==='welcome'){connected=true;pending=false;tries=0;errorText='';me=m.id;session.joined=true;remember();scoreAckKey=JSON.stringify(m.state.scoreDetails?.[me]??null);applyRoom(m.state,true)}
+    if(m.type==='welcome'){connected=true;pending=false;tries=0;errorText='';me=m.id;if(pendingHostKey){rememberHostKey(pendingHostKey);pendingHostKey=''}session.joined=true;remember();scoreAckKey=JSON.stringify(m.state.scoreDetails?.[me]??null);applyRoom(m.state,true)}
     else if(m.type==='state'){pending=false;applyRoom(m.state,false)}
     else if(m.type==='scoreAck'){
       if(scoreInFlight&&scoreInFlight.seq===m.seq&&scoreInFlight.round===m.round){
@@ -73,6 +82,8 @@ function connect(){
 function applyRoom(next,force){
   if(room&&!force&&next.rev<=room.rev)return;
   const prior=room;room=next;state.cats=[...room.cats];
+  if(prior?.phase==='playing'&&['paused','review'].includes(room.phase)&&room.stoppedBy)announceStop(room);
+  if(room.phase==='playing')announcedStop='';
   if(['lobby','between'].includes(room.phase)&&(!prior||prior.phase!==room.phase))proposedLetter=room.nextLetter||'A';
   if(!prior||prior.round!==room.round||(prior.phase==='review'&&room.phase!=='review')){sharedAnswers={};answerPublishError='';reviewIndex=0;reviewDialog=null;cachedOwn=null;scoreInFlight=null;scoreAckKey=JSON.stringify(next.scoreDetails?.[me]??null);scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer)}
   if(prior?.phase!=='review'&&room.phase==='review'){cachedOwn=null;scoreAckKey=JSON.stringify(room.scoreDetails?.[me]??null);scoreError=''}
@@ -93,6 +104,16 @@ function applyRoom(next,force){
   if(!force&&prior?.phase===room.phase&&room.phase==='review'&&state.screen==='review'){updateReviewOnline();queuePublishAnswers();return}
   renderOnline();
 }
+function announceStop(stateNow){
+  const key=stateNow.round+':'+stateNow.stoppedBy;if(announcedStop===key)return;
+  const player=stateNow.players.find(p=>p.id===stateNow.stoppedBy);if(!player)return;
+  announcedStop=key;clearTimeout(announcementTimer);el('stopAnnouncement')?.remove();
+  const panel=document.createElement('div');panel.id='stopAnnouncement';panel.className='stop-announcement';panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
+  const label=document.createElement('strong');label.textContent='¡STOP!';
+  const name=document.createElement('span');name.textContent=player.name+' hizo STOP';
+  panel.append(label,name);document.body.append(panel);
+  announcementTimer=setTimeout(()=>panel.remove(),1500);
+}
 function command(type,more={}){
   if(!connected||socket?.readyState!==WebSocket.OPEN||pending){toast('Espera a que se sincronice la sala.');return false}
   pending=true;const serial=++commandSerial;
@@ -101,6 +122,7 @@ function command(type,more={}){
 }
 function endSession(message,preserve=false){
   manuallyClosed=true;clearTimeout(reconnectTimer);if(socket){socket.onclose=null;socket.close();socket=null}
+  clearTimeout(announcementTimer);el('stopAnnouncement')?.remove();announcedStop='';pendingHostKey='';
   if(session&&!preserve){del(draftKey());del(sessionKey)}session=null;room=null;me=null;connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);state.current=null;state.onlineRound=0;sharedAnswers={};errorText=message;entry();
 }
 function leaveRoom(){if(!session)return;if(!confirm(host()?'¿Cerrar la sala para todos?':'¿Salir de esta sala?'))return;if(connected)command(host()?'close':'leave');else endSession('Saliste de la sala.')}
@@ -141,12 +163,16 @@ function letterSheet(){
 }
 function stopOnline(){
   finishStroke();const missing=emptyAnswers(state.current);
-  if(!missing.length){closeMenu();command('stop');return}
-  sheet('<div class="handle"></div><div class="row"><h2>¿Hacer STOP?</h2>'+ib('sheetClose','x','Cerrar')+'</div><p>Quedan '+missing.length+' '+(missing.length===1?'casilla vacía':'casillas vacías')+'. Si terminas, podrás puntuarlas con 0.</p><div class="onlinepair"><button id="keepWriting" class="secondary">Seguir escribiendo</button><button id="confirmStop" class="primary">Terminar STOP</button></div>');
-  bind('keepWriting',closeMenu);bind('confirmStop',()=>{closeMenu();command('stop')});
+  if(!missing.length){closeMenu();command('stop',{emptyCount:0,...(!host()?{answers:core.pack(state.current,room.cats.length)}:{})});return}
+  if(!host()){closeMenu();return toast('Solo el anfitrión puede hacer STOP con casillas vacías.')}
+  sheet('<div class="handle"></div><div class="row"><h2>¿Hacer STOP?</h2>'+ib('sheetClose','x','Cerrar')+'</div><p>Quedan '+missing.length+' '+(missing.length===1?'casilla vacía':'casillas vacías')+'. Si terminas, podrás puntuarlas con 0.</p><div class="onlinepair"><button id="keepWriting" class="secondary">Seguir escribiendo</button><button id="confirmStop" class="stop-confirm">Terminar STOP</button></div>');
+  bind('keepWriting',closeMenu);bind('confirmStop',()=>{closeMenu();command('stop',{emptyCount:missing.length})});
 }
 stopRound=stopOnline;
-openMenu=function(){gameMenu();bind('stop',stopOnline);bind('emptyStop',stopOnline)};
+openMenu=function(){
+  gameMenu();bind('stop',stopOnline);bind('emptyStop',stopOnline);
+  if(!host()&&el('emptyStop')){el('emptyStop').hidden=true;const note=document.createElement('p');note.className='footnote';note.textContent='Solo el anfitrión puede terminar con casillas vacías.';el('emptyStop').after(note)}
+};
 function playOnline(){
   state.screen='play';gameRender();bind('writeStop',stopOnline);
   bind('exitLetter',()=>{finishStroke();if(host())command('pause');else toast('El anfitrión controla la ronda.')});
@@ -268,5 +294,5 @@ function renderOnline(){
 render=renderOnline;
 state={screen:'online-room',cats:defaultCats,rounds:[],current:null,index:0,inputMode:state.inputMode||'pen'};
 const savedSession=read(sessionKey);
-if(savedSession&&validCode(savedSession.code)&&(!validCode(queryRoom)||queryRoom===savedSession.code)){session=savedSession;connect()}else entry();
+if(savedSession&&validCode(savedSession.code)&&(!inviteOnly||(validCode(queryRoom)&&queryRoom===savedSession.code))){session=savedSession;connect()}else entry();
 window.addEventListener('online',()=>{if(session&&!connected){tries=0;connect()}});
