@@ -110,7 +110,7 @@
 /* Compact previews adapt to the number of people; tap a card for full size. */
 .live-review{min-height:100dvh;display:flex;flex-direction:column}
 .live-review .reviewtop,.live-review .reviewcategories{flex:none}
-.live-review #reviewContent{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.live-review #reviewContent{flex:none;display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
 .livecards{--preview:88px;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .livecards[data-count="1"]{grid-template-columns:minmax(0,420px);justify-content:center}
 .livecards:not([data-count="1"]):not([data-count="2"]){--preview:74px}
@@ -150,18 +150,8 @@
   .livecards[data-density="dense"] .livecardname{font-size:12px}
   .livecards[data-density="dense"] .livescore{padding:3px 4px}
 }
-/* On tall phones keep scoring beside the answers and navigation at the bottom. */
-@media(min-height:680px) and (max-width:599px){
-  .live-review:has(.livecards[data-density="normal"]) #reviewContent{flex:none;justify-content:flex-start}
-  .live-review:has(.livecards[data-density="normal"]) .liveactions{display:contents}
-  .live-review:has(.livecards[data-density="normal"]) .livecontrols{position:static;margin-top:12px}
-  .live-review:has(.livecards[data-density="normal"]) .onlineReviewPanel{margin-top:auto}
-}
-@media(min-height:680px) and (max-width:599px){
-  .live-review:has(.livecards[data-density="normal"]){justify-content:space-between}
-  .live-review:has(.livecards[data-density="normal"]) .onlineReviewPanel{margin:0}
-  .live-review:has(.livecards[data-density="normal"]) .livecontrols{margin:0}
-}
+/* Keep the title, category strip and answers together. Only the controls
+   move to the bottom when the viewport has spare height. */
 @media(min-width:700px){
   .livecards[data-density="normal"]{max-width:640px;width:100%;margin-inline:auto}
 }
