@@ -49,6 +49,11 @@
   }
   function normalize(t){return String(t||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]+/g,' ').trim()}
   function hasAnswer(a){return !!a&&(!!a.t?.trim()||!!a.ink)}
+  // Deliberate horizontal gestures only; diagonal/vertical scrolling stays native.
+  function reviewSwipeStep(dx,dy){
+    if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.4)return 0;
+    return dx<0?1:-1;
+  }
   // Only exact typed matches are automatic. Handwriting can be linked by the host.
   function groups(players,answers,links,category){
     const ids=players.map(p=>p.id),parent=new Map(ids.map(id=>[id,id]));
@@ -60,5 +65,5 @@
     const map=new Map();for(const id of ids){const k=find(id);if(!map.has(k))map.set(k,[]);map.get(k).push(id)}
     const out={};let n=0;for(const list of map.values())if(list.length>1){for(const id of list)out[id]=n;n++}return out;
   }
-  return {MAX_POINTS,MAX_LINES,pack,unpack,normalize,hasAnswer,groups};
+  return {MAX_POINTS,MAX_LINES,pack,unpack,normalize,hasAnswer,groups,reviewSwipeStep};
 });

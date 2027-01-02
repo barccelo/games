@@ -178,3 +178,9 @@ button.review-lock{cursor:pointer}
 .reviewcategories .reviewcat:disabled{opacity:1;cursor:default}
 .review-next-bottom[hidden]{display:none}
 @media(max-width:360px){.reviewheadtools{gap:4px}.reviewheadtools .onlinebadge{padding:5px 7px}}
+
+/* The spare vertical space is part of the swipe surface, without spreading
+   the category heading or cards apart. Keep the category strip scrollable. */
+.live-review #reviewContent{flex:1 0 auto;touch-action:pan-y pinch-zoom}
+.live-review .reviewtop{touch-action:pan-y pinch-zoom}
+body.review-swiping{user-select:none;-webkit-user-select:none}

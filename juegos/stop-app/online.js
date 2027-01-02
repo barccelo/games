@@ -41,6 +41,52 @@ function toggleReviewLock(){
   reviewLockTimer=setTimeout(()=>{reviewLockPending=null;if(state.screen==='review')updateReviewOnline()},5200);
   updateReviewOnline();
 }
+// Swipe only the review surface. The category strip keeps its native horizontal
+// scrolling, and scoring/lock buttons keep their normal tap behaviour.
+let reviewGesture=null,reviewClickUntil=0;
+function clearReviewGesture(){
+  if(reviewGesture?.zone?.hasPointerCapture?.(reviewGesture.id)){
+    try{reviewGesture.zone.releasePointerCapture(reviewGesture.id)}catch{}
+  }
+  reviewGesture=null;document.body.classList.remove('review-swiping');
+}
+document.addEventListener('pointerdown',e=>{
+  reviewClickUntil=0;
+  if(!e.isPrimary){clearReviewGesture();return}
+  clearReviewGesture();
+  if(e.button!==0||state.screen!=='review'||room?.phase!=='review'||!e.target.closest)return;
+  const zone=e.target.closest('#reviewContent, .live-review .reviewtop');
+  if(!zone||!zone.closest('.live-review')||e.target.closest('a,input,textarea,select,[contenteditable],.review-lock'))return;
+  if(zone.classList.contains('reviewtop')&&e.target.closest('button'))return;
+  reviewGesture={id:e.pointerId,x:e.clientX,y:e.clientY,zone,index:reviewIndex,round:room.round,axis:null};
+},true);
+document.addEventListener('pointermove',e=>{
+  const g=reviewGesture;if(!g||g.id!==e.pointerId)return;
+  if(!g.zone.isConnected||state.screen!=='review'){clearReviewGesture();return}
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=12){
+    if(Math.abs(dy)>Math.abs(dx)*1.2){g.axis='vertical';return}
+    if(Math.abs(dx)>Math.abs(dy)*1.2){
+      g.axis='horizontal';document.body.classList.add('review-swiping');
+      try{g.zone.setPointerCapture(g.id)}catch{}
+    }
+  }
+  if(g.axis==='horizontal'&&e.cancelable)e.preventDefault();
+},{capture:true,passive:false});
+document.addEventListener('pointerup',e=>{
+  const g=reviewGesture;if(!g||g.id!==e.pointerId)return;
+  const step=g.axis==='horizontal'?core.reviewSwipeStep(e.clientX-g.x,e.clientY-g.y):0;
+  const same=state.screen==='review'&&room?.phase==='review'&&room.round===g.round&&reviewIndex===g.index;
+  if(g.axis==='horizontal')reviewClickUntil=performance.now()+400;
+  clearReviewGesture();
+  if(step&&same)goReviewCategory(g.index+step); // enforces the host lock
+},true);
+document.addEventListener('pointercancel',e=>{if(reviewGesture?.id===e.pointerId)clearReviewGesture()},true);
+document.addEventListener('click',e=>{
+  if(e.detail!==0&&performance.now()<reviewClickUntil&&e.target.closest?.('.live-review')){
+    e.preventDefault();e.stopImmediatePropagation();reviewClickUntil=0;
+  }
+},true);
 const params=new URLSearchParams(location.search),inviteOnly=params.has('room');
 const queryRoom=(params.get('room')||'').toUpperCase();
 if(!inviteOnly&&params.get('host')==='1')entryMode='create';
