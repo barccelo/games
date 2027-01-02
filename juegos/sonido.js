@@ -59,6 +59,12 @@
   paint();document.querySelector(".top-right")?.prepend(toggle);
   window.CuentaSonora={
     effect,
+    countdown(n){
+      if(!enabled||document.hidden)return;
+      wake();
+      // A short tick-tock at each numeral, separate from the turn timer.
+      play(n%2?1150:820,.045);play(520,.045,.025);
+    },
     start(seconds){last=Math.ceil(seconds);wake();},
     tick(seconds){
       const n=Math.ceil(seconds);

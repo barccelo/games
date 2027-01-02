@@ -1,5 +1,5 @@
-// One short volume-up press scores. Holding it passes once, without scoring.
-// Volume-down undoes once per physical press (key repeats are ignored).
+// A short volume press acts on release; holding either key undoes once.
+// Ignore key repeats and overlapping presses to avoid accidental actions.
 (function(root,factory){
   const api=factory();
   if(typeof module==="object"&&module.exports)module.exports=api;else root.CharadesKeys=api;
@@ -9,32 +9,24 @@
       Object.assign(this,{emit,now,later,cancel,hold});this.reset();
     }
     reset(){
-      this.clearUp();this.downPressed=false;
-    }
-    clearUp(){
-      if(this.holdTimer!=null)this.cancel(this.holdTimer);
-      this.holdTimer=this.downAt=null;this.held=false;
+      if(this.timer!=null)this.cancel(this.timer);
+      this.timer=null;this.direction=null;this.started=null;this.held=false;
     }
     key(direction,pressed,cancelled=false){
       if(cancelled){this.reset();return;}
-      if(direction==="down"){
-        if(pressed&&!this.downPressed){this.downPressed=true;this.clearUp();this.emit("undo");}
-        if(!pressed)this.downPressed=false;
-        return;
-      }
-      if(direction!=="up")return;
+      if(direction!=="up"&&direction!=="down")return;
       if(pressed){
-        if(this.downAt!==null)return;
-        this.downAt=this.now();this.held=false;
-        this.holdTimer=this.later(()=>{
-          if(this.downAt===null||this.held)return;
-          this.held=true;this.emit("pass");
+        if(this.direction!==null)return;
+        this.direction=direction;this.started=this.now();this.held=false;
+        this.timer=this.later(()=>{
+          if(this.direction!==direction||this.held)return;
+          this.held=true;this.emit("undo");
         },this.hold);
       }else{
-        if(this.downAt===null)return;
-        const elapsed=this.now()-this.downAt,alreadyPassed=this.held;
-        this.clearUp();
-        if(!alreadyPassed)this.emit(elapsed>=this.hold?"pass":"hit");
+        if(this.direction!==direction)return;
+        const elapsed=this.now()-this.started,alreadyHeld=this.held;
+        this.reset();
+        if(!alreadyHeld)this.emit(elapsed>=this.hold?"undo":direction==="up"?"hit":"pass");
       }
     }
   }

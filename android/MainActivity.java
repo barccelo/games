@@ -3,7 +3,6 @@ package com.barccelo.games;
 import android.app.Activity;
 import android.content.*;
 import android.content.pm.ActivityInfo;
-import android.hardware.*;
 import android.net.Uri;
 import android.os.*;
 import android.view.*;
@@ -12,7 +11,7 @@ import android.widget.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 
-public final class MainActivity extends Activity implements SensorEventListener {
+public final class MainActivity extends Activity {
   private static final String HOME="https://barccelo.github.io/games/";
   private FrameLayout frame;
   private WebView web;
@@ -20,17 +19,12 @@ public final class MainActivity extends Activity implements SensorEventListener 
   private WebChromeClient.CustomViewCallback finishFull;
   private ValueCallback<Uri[]> picker;
   private String exportData;
-  private SensorManager sensors;
-  private Sensor accelerometer;
   private volatile boolean charadesPage, charadesActive;
-  private boolean motionRequested, sensorRegistered, resumed;
+  private boolean resumed;
   private int oldOrientation, oldSystemUi, consumedVolume;
-  private long lastMotionMs;
 
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
-    sensors=(SensorManager)getSystemService(SENSOR_SERVICE);
-    if(sensors!=null)accelerometer=sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
     frame=new FrameLayout(this);
     frame.setBackgroundColor(0xff0d1119);
     web=new WebView(this);
@@ -139,12 +133,12 @@ public final class MainActivity extends Activity implements SensorEventListener 
     oldOrientation=getRequestedOrientation();
     oldSystemUi=getWindow().getDecorView().getSystemUiVisibility();
     charadesActive=true;
-    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
     immersiveCharades();
   }
   private void leaveCharades(){
     if(!charadesActive)return;
-    charadesActive=false;motionRequested=false;stopCharadesSensor();
+    charadesActive=false;
     if(Build.VERSION.SDK_INT>=30){
       WindowInsetsController c=getWindow().getInsetsController();
       if(c!=null)c.show(WindowInsets.Type.systemBars());
@@ -152,26 +146,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     getWindow().getDecorView().setSystemUiVisibility(oldSystemUi);
     setRequestedOrientation(oldOrientation);
   }
-  private void stopCharadesSensor(){
-    if(sensorRegistered&&sensors!=null)sensors.unregisterListener(this);
-    sensorRegistered=false;lastMotionMs=0;
-  }
-  private void updateCharadesSensor(){
-    if(charadesActive&&motionRequested&&resumed&&accelerometer!=null&&!sensorRegistered){
-      sensorRegistered=sensors.registerListener(this,accelerometer,SensorManager.SENSOR_DELAY_UI);
-    }else if(!charadesActive||!motionRequested||!resumed)stopCharadesSensor();
-  }
-  @Override public void onSensorChanged(SensorEvent event){
-    if(!charadesActive||!motionRequested||!resumed||event.sensor.getType()!=Sensor.TYPE_ACCELEROMETER)return;
-    long now=SystemClock.elapsedRealtime();
-    if(now-lastMotionMs<50)return;
-    lastMotionMs=now;
-    float z=event.values[2];
-    if(Float.isFinite(z))web.evaluateJavascript("window.CharadesHardware&&window.CharadesHardware.motion("+Float.toString(z)+")",null);
-  }
-  @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
   public final class CharadesHost {
-    @JavascriptInterface public boolean hasMotion(){return accelerometer!=null;}
     @JavascriptInterface public boolean enter(){
       if(!charadesPage)return false;
       runOnUiThread(()->enterCharades());return true;
@@ -188,9 +163,6 @@ public final class MainActivity extends Activity implements SensorEventListener 
             vibrator.vibrate(VibrationEffect.createOneShot(longer?110:20,VibrationEffect.DEFAULT_AMPLITUDE));
         }catch(RuntimeException ignored){}
       });
-    }
-    @JavascriptInterface public void motion(boolean enabled){
-      runOnUiThread(()->{if(charadesActive){motionRequested=enabled;updateCharadesSensor();}});
     }
   }
   private void charadesKey(int bit,boolean pressed,boolean cancelled){
@@ -267,8 +239,8 @@ public final class MainActivity extends Activity implements SensorEventListener 
   }
   @Override protected void onPause(){
     if(charadesActive)web.evaluateJavascript("window.CharadesHardware&&window.CharadesHardware.cancel()",null);
-    consumedVolume=0;resumed=false;stopCharadesSensor();web.onPause();super.onPause();
+    consumedVolume=0;resumed=false;web.onPause();super.onPause();
   }
-  @Override protected void onResume(){super.onResume();resumed=true;web.onResume();updateCharadesSensor();}
-  @Override protected void onDestroy(){stopCharadesSensor();frame.removeAllViews();web.destroy();super.onDestroy();}
+  @Override protected void onResume(){super.onResume();resumed=true;web.onResume();}
+  @Override protected void onDestroy(){frame.removeAllViews();web.destroy();super.onDestroy();}
 }

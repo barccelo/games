@@ -84,19 +84,20 @@ El historial no se sincroniza entre teléfonos. Si el navegador impide guardar d
 
 ## Charadas Pro Max · presentación
 
-Al iniciar un turno se abre la palabra a pantalla completa. En Games para Android
-se solicita orientación horizontal y se ocultan las barras del sistema mientras
-se juega. Volumen + avanza y volumen − retrocede sin cambiar puntos. Toca la
-pantalla para mostrar **Anterior**, **Acertó +1** y **Pasar**. Un acierto no se
-puntúa dos veces al retroceder. Salir pausa el turno y restaura la orientación.
+Al iniciar un turno se muestra un 3-2-1 con sonido de reloj antes de revelar
+la palabra y arrancar el tiempo. En Games para Android se juega con los botones
+físicos de volumen en pantalla completa horizontal:
 
-La inclinación es opcional: actívala en configuración o con el icono de movimiento
-durante el turno. Baja la pantalla para avanzar y súbela para retroceder, volviendo
-a la posición vertical entre gestos. Solo se lee el sensor durante el turno.
-En la web se pueden usar las flechas del teclado y los botones táctiles; el
-navegador puede reservar las teclas de volumen o no ofrecer bloqueo horizontal
-y acceso a sensores.
+- Volumen +, toque corto: acierta y suma un punto.
+- Volumen −, toque corto: pasa sin sumar.
+- Mantener cualquiera de los dos: deshace la última acción y su punto, si lo hubo.
 
-El detector se adaptó de [Party Flutter](https://github.com/vintage/party_flutter),
-Apache 2.0. Véanse `juegos/licenses/party_flutter/LICENSE` y `NOTICE`.
-Pruebas: `node --test tests/charades-motion.test.cjs`.
+No se usa el acelerómetro. La web conserva los controles táctiles y las flechas
+como alternativa cuando el navegador no entrega las teclas de volumen.
+Los sonidos respetan el ajuste general de avisos de Games.
+
+Pruebas: `node --test tests/charades*.test.cjs`.
+
+El antiguo detector de inclinación se adaptó de
+[Party Flutter](https://github.com/vintage/party_flutter), Apache 2.0.
+Se conserva su atribución en `juegos/licenses/party_flutter/`.

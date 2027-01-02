@@ -25,3 +25,9 @@ test("effects respect mute and hidden documents",()=>{
   const s=setup(true);s.audio.effect("hit");s.audio.effect("pass");assert.equal(s.oscillators.length,0);
   const t=setup();t.document.hidden=true;t.audio.effect("hit");assert.equal(t.oscillators.length,0);
 });
+
+test("countdown ticks once per numeral and respects mute",()=>{
+  const s=setup();s.audio.countdown(3);s.audio.countdown(2);s.audio.countdown(1);
+  assert.equal(s.oscillators.length,6);
+  const m=setup(true);m.audio.countdown(3);assert.equal(m.oscillators.length,0);
+});

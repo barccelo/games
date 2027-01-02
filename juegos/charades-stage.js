@@ -3,21 +3,16 @@
   const $=id=>document.getElementById(id);
   const icons={
     exit:'<path d="m6 6 12 12M18 6 6 18"/>',
-    motion:'<path d="M8 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10 17h4M2 9l2 3-2 3m20-6-2 3 2 3"/>',
     prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',
     hit:'<path d="m4 12 5 5L20 6"/>',pause:'<path d="M8 5v14M16 5v14"/>'
   };
   const svg=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[n]+'</svg>';
-  const pref="games-charades-motion-v1";
-  const read=()=>{try{return localStorage.getItem(pref)==="1"}catch{return false}};
-  const save=v=>{try{localStorage.setItem(pref,v?"1":"0")}catch{}};
   function create(callbacks){
     const el=$("chPresentation"),word=$("chStageWord"),fit=$("chStageFit"),clock=$("chStageClock"),
-      dock=$("chStageDock"),motionButton=$("chStageMotion"),setting=$("chMotionSetting"),status=$("chMotionStatus");
-    if(!el||!word||!window.CharadesMotion||!window.CharadesKeys)return null;
-    const detector=new CharadesMotion.Detector(),stageNotice=$("chStageNotice"),
-      countView=$("chStageCount"),feedbackView=$("chStageFeedback");
-    let inputReady=false,feedbackTimer=null;
+      dock=$("chStageDock");
+    if(!el||!word||!window.CharadesKeys)return null;
+    const countView=$("chStageCount"),feedbackView=$("chStageFeedback");
+    let inputReady=false,feedbackTimer=null,completed=false;
     const gestures=new CharadesKeys.Gestures(action=>{
       if(!active||!inputReady)return;
       if(action==="hit")callbacks.hit();
@@ -25,27 +20,13 @@
       else if(action==="undo")callbacks.previous();
     });
     const native=window.GamesCharadesHost||null;
-    const nativeMotion=()=>{try{return !!native?.hasMotion()}catch{return false}};
-    const webMotion=()=>typeof window.DeviceMotionEvent!=="undefined"&&window.isSecureContext;
-    let enabled=read(),active=false,usingNative=false,hadFullscreen=false,hideTimer=null,watchTimer=null,
-      fitFrame=0,previousFocus=null,previousInert=false,main=document.querySelector("main"),webListening=false,motionReceived=false,keyboardFocus=false;
-    const supported=()=>native?nativeMotion():webMotion();
-    if(!supported())enabled=false;
+    let active=false,usingNative=false,hadFullscreen=false,hideTimer=null,
+      fitFrame=0,previousFocus=null,previousInert=false,main=document.querySelector("main"),keyboardFocus=false;
     $("chStageExit").innerHTML=svg("exit");
-    motionButton.innerHTML=svg("motion");
     $("chStagePrev").innerHTML=svg("prev")+"<span>Deshacer</span>";
     $("chStageHit").innerHTML=svg("hit")+"<span>Acertó +1</span>";
     $("chStagePass").innerHTML="<span>Pasar</span>"+svg("next");
     $("chStageFinish").onclick=()=>{if(active&&inputReady)callbacks.pause();};
-    const updateMotionUI=(message="")=>{
-      if(setting){setting.checked=enabled;setting.disabled=!supported();}
-      motionButton.setAttribute("aria-pressed",String(enabled));
-      motionButton.disabled=!supported();
-      motionButton.title=enabled?"Desactivar inclinación":"Activar inclinación";
-      motionButton.setAttribute("aria-label",motionButton.title);
-      if(status)status.textContent=message||(!supported()?"Sensor no disponible en este dispositivo o navegador.":
-        enabled?"Inclinación activa: baja la pantalla para avanzar y súbela para retroceder.":"Opcional. Inclina para navegar sin sumar puntos.");
-    };
     function fitWord(){
       cancelAnimationFrame(fitFrame);
       fitFrame=requestAnimationFrame(()=>{
@@ -64,51 +45,16 @@
     function controls(show=true){
       if(!active)return;
       clearTimeout(hideTimer);
+      if(completed)show=true;
       el.dataset.controls=show?"visible":"hidden";
       dock.inert=!show;
-      if(show)hideTimer=setTimeout(()=>{if(!keyboardFocus)controls(false)},3500);
-    }
-    function motionSample(z){
-      if(!active||!inputReady||!enabled)return;
-      motionReceived=true;clearTimeout(watchTimer);stageNotice.hidden=true;
-      const step=detector.sample(z,performance.now());
-      if(step){step>0?callbacks.next():callbacks.previous();}
-    }
-    const webSample=e=>{if(e.accelerationIncludingGravity)motionSample(e.accelerationIncludingGravity.z)};
-    function stopSensor(){
-      clearTimeout(watchTimer);detector.reset();stageNotice.hidden=true;
-      if(webListening){window.removeEventListener("devicemotion",webSample);webListening=false;}
-      if(usingNative)try{native.motion(false)}catch{}
-    }
-    function startSensor(){
-      detector.reset();motionReceived=false;
-      if(!active||!inputReady||!enabled)return;
-      if(usingNative){try{native.motion(true)}catch{}}else if(!webListening){
-        window.addEventListener("devicemotion",webSample,{passive:true});webListening=true;
-      }
-      clearTimeout(watchTimer);watchTimer=setTimeout(()=>{
-        if(active&&enabled&&!motionReceived){
-          if(status)status.textContent="No se recibieron datos del sensor. Usa los controles táctiles.";
-          el.setAttribute("data-motion-warning","true");
-          stageNotice.textContent="No se recibieron datos del sensor. Usa los controles táctiles.";
-          stageNotice.hidden=false;
-        }
-      },2500);
-    }
-    async function setMotion(wanted){
-      if(!supported()){enabled=false;updateMotionUI();return;}
-      if(wanted&&!native&&typeof DeviceMotionEvent.requestPermission==="function"){
-        try{if(await DeviceMotionEvent.requestPermission()!=="granted")throw Error();}
-        catch{enabled=false;save(false);updateMotionUI("Permiso de movimiento denegado. Usa los controles táctiles.");return;}
-      }
-      enabled=!!wanted;save(enabled);el.removeAttribute("data-motion-warning");
-      stopSensor();if(enabled&&active&&inputReady)startSensor();updateMotionUI();
+      if(show&&!completed)hideTimer=setTimeout(()=>{if(!keyboardFocus)controls(false)},3500);
     }
     function close(){
       if(!active)return;
-      active=false;inputReady=false;gestures.reset();clearTimeout(feedbackTimer);
-      el.removeAttribute("data-feedback");el.removeAttribute("data-countdown");feedbackView.hidden=true;countView.hidden=true;
-      clearTimeout(hideTimer);stopSensor();observer?.disconnect();
+      active=false;inputReady=false;completed=false;gestures.reset();clearTimeout(feedbackTimer);
+      el.removeAttribute("data-feedback");el.removeAttribute("data-countdown");el.removeAttribute("data-volume-only");feedbackView.hidden=true;countView.hidden=true;
+      clearTimeout(hideTimer);observer?.disconnect();
       el.hidden=true;document.body.classList.remove("ch-presenting");
       if(main)main.inert=previousInert;
       if(usingNative){try{native.leave()}catch{}usingNative=false;}
@@ -132,11 +78,12 @@
           try{screen.orientation?.lock?.("landscape")?.catch(()=>{})}catch{}
         }).catch(()=>{});}catch{}
       }
-      updateMotionUI();controls(inputReady);observer?.observe(fit);fitWord();if(inputReady)startSensor();
+      el.dataset.volumeOnly=String(usingNative);dock.hidden=usingNative;
+      controls(inputReady);observer?.observe(fit);fitWord();
       el.focus({preventScroll:true});
     }
     function countdown(n){
-      inputReady=false;gestures.reset();stopSensor();
+      inputReady=false;gestures.reset();
       word.textContent="";countView.hidden=false;countView.querySelector("strong").textContent=String(n);
       el.dataset.countdown="true";if(active)controls(false);
     }
@@ -159,9 +106,12 @@
       if(!active)return;
       if(!inputReady){
         inputReady=true;countView.hidden=true;el.removeAttribute("data-countdown");
-        gestures.reset();controls(true);if(enabled)startSensor();
+        gestures.reset();controls(true);
       }
+      completed=complete;dock.hidden=usingNative&&!complete;
+      $("chStagePrev").hidden=usingNative;
       $("chStageFinish").hidden=!complete;
+      if(complete){clearTimeout(hideTimer);el.dataset.controls="visible";dock.inert=false;}
       $("chStageHit").hidden=complete;$("chStagePass").hidden=complete;
       if(word.textContent!==text){word.textContent=text;fitWord();}
       clock.textContent=time;
@@ -173,8 +123,6 @@
     $("chStagePrev").onclick=action(callbacks.previous);
     $("chStageHit").onclick=action(callbacks.hit);
     $("chStagePass").onclick=action(callbacks.next);
-    motionButton.onclick=()=>{setMotion(!enabled);controls(true)};
-    if(setting)setting.onchange=()=>setMotion(setting.checked);
     el.addEventListener("click",e=>{if(!e.target.closest("button"))controls(el.dataset.controls==="hidden")});
     el.addEventListener("focusin",e=>{if(e.target!==el)controls(true)});
     document.addEventListener("pointerdown",()=>{keyboardFocus=false;},{passive:true});
@@ -184,6 +132,7 @@
       const volume=e.key==="AudioVolumeUp"||e.key==="VolumeUp"||e.code==="AudioVolumeUp"?"up":
         e.key==="AudioVolumeDown"||e.key==="VolumeDown"||e.code==="AudioVolumeDown"?"down":null;
       if(volume){e.preventDefault();if(!e.repeat&&inputReady)gestures.key(volume,true);return;}
+      if(usingNative){if(e.key==="Escape"){e.preventDefault();exit();}return;}
       if(!inputReady&&e.key!=="Escape")return;
       const action=e.key==="ArrowRight"?callbacks.next:e.key==="ArrowLeft"?callbacks.previous:e.key==="ArrowUp"?callbacks.hit:null;
       if(action){e.preventDefault();if(!e.repeat)action();}
@@ -202,9 +151,8 @@
     });
     window.CharadesHardware={
       key:(direction,pressed,cancelled=false)=>{if(active&&inputReady)gestures.key(direction,pressed,cancelled);},
-      cancel:()=>gestures.reset(),motion:motionSample,exit
+      cancel:()=>gestures.reset(),exit
     };
-    updateMotionUI();
     return {open,close,update,countdown,feedback};
   }
   window.CharadesStage={create};
