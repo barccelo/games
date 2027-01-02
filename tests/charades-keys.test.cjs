@@ -7,6 +7,20 @@ function setup(){
   const tap=()=>{g.key("up",true);advance(60);g.key("up",false);};
   return {g,events,advance,tap};
 }
-test("single up is inert; double up scores once",()=>{const s=setup();s.tap();s.advance(400);assert.deepEqual(s.events,[]);s.tap();s.advance(100);s.tap();s.advance(500);assert.deepEqual(s.events,["hit"]);});
-test("holding up passes once, never scores, even after a tap",()=>{const s=setup();s.tap();s.advance(80);s.g.key("up",true);s.advance(800);s.g.key("up",true);s.g.key("up",false);s.advance(400);assert.deepEqual(s.events,["pass"]);});
-test("down undoes once per press and cancels pending up; reset cancels holds",()=>{const s=setup();s.tap();s.g.key("down",true);s.g.key("down",true);s.g.key("down",false);s.g.key("up",true);s.g.reset();s.advance(900);assert.deepEqual(s.events,["undo"]);});
+test("each short up press scores once on release, including rapid presses",()=>{
+  const s=setup();s.g.key("up",true);s.advance(60);s.g.key("up",true);assert.deepEqual(s.events,[]);
+  s.g.key("up",false);s.tap();s.advance(600);assert.deepEqual(s.events,["hit","hit"]);
+});
+test("holding up passes once, without scoring",()=>{
+  const s=setup();s.g.key("up",true);s.advance(499);assert.deepEqual(s.events,[]);
+  s.advance(1);s.advance(700);s.g.key("up",true);s.g.key("up",false);assert.deepEqual(s.events,["pass"]);
+});
+test("down undoes once per press and cancels a pending up",()=>{
+  const s=setup();s.g.key("up",true);s.advance(100);s.g.key("down",true);s.g.key("down",true);
+  s.g.key("up",false);s.g.key("down",false);s.advance(600);assert.deepEqual(s.events,["undo"]);
+  s.g.key("down",true);s.g.key("down",false);assert.deepEqual(s.events,["undo","undo"]);
+});
+test("cancel or reset prevents a pending action",()=>{
+  const s=setup();s.g.key("up",true);s.g.key("up",false,true);s.advance(600);assert.deepEqual(s.events,[]);
+  s.g.key("up",true);s.g.reset();s.g.key("up",false);s.advance(600);assert.deepEqual(s.events,[]);
+});

@@ -177,6 +177,18 @@ public final class MainActivity extends Activity implements SensorEventListener 
       runOnUiThread(()->enterCharades());return true;
     }
     @JavascriptInterface public void leave(){runOnUiThread(()->leaveCharades());}
+    @JavascriptInterface public void haptic(boolean longer){
+      runOnUiThread(()->{
+        if(!charadesActive||!resumed)return;
+        try{
+          if(android.provider.Settings.System.getInt(getContentResolver(),
+              android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED,1)==0)return;
+          Vibrator vibrator=(Vibrator)getSystemService(VIBRATOR_SERVICE);
+          if(vibrator!=null&&vibrator.hasVibrator())
+            vibrator.vibrate(VibrationEffect.createOneShot(longer?110:20,VibrationEffect.DEFAULT_AMPLITUDE));
+        }catch(RuntimeException ignored){}
+      });
+    }
     @JavascriptInterface public void motion(boolean enabled){
       runOnUiThread(()->{if(charadesActive){motionRequested=enabled;updateCharadesSensor();}});
     }

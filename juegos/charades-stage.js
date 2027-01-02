@@ -142,6 +142,13 @@
     }
     function feedback(kind){
       if(!active||!inputReady)return;
+      if(kind==="hit"||kind==="pass"){
+        window.CuentaSonora?.effect(kind);
+        try{
+          if(usingNative&&typeof native.haptic==="function")native.haptic(kind==="pass");
+          else navigator.vibrate?.(kind==="pass"?110:20);
+        }catch{}
+      }
       clearTimeout(feedbackTimer);
       el.dataset.feedback=kind;
       feedbackView.textContent=kind==="hit"?"✓ Acertó +1":kind==="pass"?"Pasó":"Acción deshecha";

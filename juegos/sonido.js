@@ -19,6 +19,30 @@
     osc.start(t);osc.stop(t+length+.01);
     osc.onended=()=>{osc.disconnect();gain.disconnect();};
   }
+  // Short, locally synthesized game effects; no network or audio assets.
+  let effectNodes=[];
+  function effect(kind){
+    if(!enabled||document.hidden||!["hit","pass"].includes(kind))return;
+    wake();if(!ctx)return;
+    // Stop the previous effect when playing quickly, rather than piling up sounds.
+    for(const node of effectNodes){try{node.stop();}catch{}}
+    effectNodes=[];
+    function tone(type,from,to,start,duration,level){
+      const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+start;
+      osc.type=type;osc.frequency.setValueAtTime(from,t);
+      if(to!==from)osc.frequency.exponentialRampToValueAtTime(to,t+duration);
+      gain.gain.setValueAtTime(.001,t);
+      gain.gain.exponentialRampToValueAtTime(level,t+.012);
+      gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+      osc.connect(gain);gain.connect(ctx.destination);effectNodes.push(osc);
+      osc.onended=()=>{osc.disconnect();gain.disconnect();effectNodes=effectNodes.filter(n=>n!==osc);};
+      osc.start(t);osc.stop(t+duration+.01);
+    }
+    try{
+      if(kind==="hit"){tone("sine",880,880,0,.12,.20);tone("sine",1320,1320,.08,.16,.16);}
+      else{tone("triangle",270,105,0,.34,.16);tone("sine",135,75,.03,.29,.08);}
+    }catch{}
+  }
   document.addEventListener("click",wake,true);
   const toggle=document.createElement("button");
   toggle.className="sound-toggle";toggle.type="button";
@@ -34,6 +58,7 @@
   };
   paint();document.querySelector(".top-right")?.prepend(toggle);
   window.CuentaSonora={
+    effect,
     start(seconds){last=Math.ceil(seconds);wake();},
     tick(seconds){
       const n=Math.ceil(seconds);

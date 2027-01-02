@@ -212,7 +212,7 @@
       pause:()=>{if(timer||counting!==null||atEnd){const done=atEnd;pause();notice(done?"Tanda terminada. Pulsa Siguiente turno para continuar.":"Tiempo pausado.");}}
     })||null;
     $("chPresentationHelp").textContent=window.GamesCharadesHost
-      ?"Tras el 3-2-1: mantén Volumen + para pasar sin puntos, tócalo dos veces para acertar y pulsa Volumen − para deshacer."
+      ?"Tras el 3-2-1: toca Volumen + para acertar, mantenlo para pasar sin puntos y pulsa Volumen − para deshacer."
       :"Tras el 3-2-1: → pasa, ↑ acierta y ← deshace. El navegador puede reservar las teclas de volumen.";
   }
   duration=int($("chDuration").value,60,10,600);remaining=duration;

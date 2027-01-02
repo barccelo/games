@@ -21,7 +21,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Probar gestos de Charadas
-        run: node --test tests/charades-motion.test.cjs tests/charades-keys.test.cjs
+        run: node --test tests/charades*.test.cjs
       - name: Compilar aplicación y empaquetar los juegos locales
         run: |
           set -euo pipefail
