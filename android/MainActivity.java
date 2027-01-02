@@ -181,13 +181,22 @@ public final class MainActivity extends Activity implements SensorEventListener 
       runOnUiThread(()->{if(charadesActive){motionRequested=enabled;updateCharadesSensor();}});
     }
   }
+  private void charadesKey(int bit,boolean pressed,boolean cancelled){
+    String direction=bit==1?"up":"down";
+    web.evaluateJavascript("window.CharadesHardware&&window.CharadesHardware.key('"+direction+"',"+pressed+","+cancelled+")",null);
+  }
   @Override public boolean dispatchKeyEvent(KeyEvent event){
     int key=event.getKeyCode(),bit=key==KeyEvent.KEYCODE_VOLUME_UP?1:key==KeyEvent.KEYCODE_VOLUME_DOWN?2:0;
     if(bit!=0){
-      if(event.getAction()==KeyEvent.ACTION_UP&&(consumedVolume&bit)!=0){consumedVolume&=~bit;return true;}
-      if(charadesActive&&resumed&&event.getAction()==KeyEvent.ACTION_DOWN){
+      int action=event.getAction();
+      if(action==KeyEvent.ACTION_UP&&(consumedVolume&bit)!=0){
+        consumedVolume&=~bit;
+        if(charadesActive&&resumed)charadesKey(bit,false,event.isCanceled());
+        return true;
+      }
+      if(charadesActive&&resumed&&action==KeyEvent.ACTION_DOWN){
         consumedVolume|=bit;
-        if(event.getRepeatCount()==0)web.evaluateJavascript("window.CharadesHardware&&window.CharadesHardware.volume("+(bit==1?1:-1)+")",null);
+        if(event.getRepeatCount()==0)charadesKey(bit,true,false);
         return true;
       }
     }
@@ -244,7 +253,10 @@ public final class MainActivity extends Activity implements SensorEventListener 
       if(web.canGoBack())web.goBack();else finish();
     });
   }
-  @Override protected void onPause(){resumed=false;stopCharadesSensor();web.onPause();super.onPause();}
+  @Override protected void onPause(){
+    if(charadesActive)web.evaluateJavascript("window.CharadesHardware&&window.CharadesHardware.cancel()",null);
+    consumedVolume=0;resumed=false;stopCharadesSensor();web.onPause();super.onPause();
+  }
   @Override protected void onResume(){super.onResume();resumed=true;web.onResume();updateCharadesSensor();}
   @Override protected void onDestroy(){stopCharadesSensor();frame.removeAllViews();web.destroy();super.onDestroy();}
 }

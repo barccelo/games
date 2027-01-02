@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d1119"><title>Charadas Pro Max · Games</title>
-<link rel="stylesheet" href="./ui.css?v=27"><link rel="stylesheet" href="./palabras-privadas.css?v=27"><link rel="stylesheet" href="./charades-stage.css?v=1"><link rel="stylesheet" href="./charades-stage.css?v=1"><script defer src="./interfaz.js?v=27"></script><script defer src="./sonido.js?v=27"></script><script defer src="./mazo.js?v=27"></script><script defer src="./charadas-banco.js?v=27"></script><script defer src="./marcador.js?v=30"></script><script defer src="./charades-motion.js?v=1"></script><script defer src="./charades-stage.js?v=1"></script><script defer src="./charadas.js?v=28"></script><script defer src="./palabras-privadas.js?v=27"></script><script defer src="./controles.js?v=27"></script><link rel="stylesheet" href="./interfaz.css?v=30"></head>
+<link rel="stylesheet" href="./ui.css?v=27"><link rel="stylesheet" href="./palabras-privadas.css?v=27"><link rel="stylesheet" href="./charades-stage.css?v=2"><script defer src="./interfaz.js?v=27"></script><script defer src="./sonido.js?v=27"></script><script defer src="./mazo.js?v=27"></script><script defer src="./charadas-banco.js?v=27"></script><script defer src="./marcador.js?v=30"></script><script defer src="./charades-motion.js?v=1"></script><script defer src="./charades-keys.js?v=1"></script><script defer src="./charades-stage.js?v=2"></script><script defer src="./charadas.js?v=29"></script><script defer src="./palabras-privadas.js?v=27"></script><script defer src="./controles.js?v=27"></script><link rel="stylesheet" href="./interfaz.css?v=30"></head>
 <body data-game="charadas"><main class="wrap charades-page">
 <header class="top"><a class="back" href="../">Games</a><div class="top-right"><span class="brand">Charadas Pro Max</span><button class="settings-toggle" type="button" data-settings-target="chSettings" aria-label="Configuración" title="Configuración" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 14 4l2.4-.5 1 2.3 2.3 1-.5 2.4 1.5 2-1.5 2 .5 2.4-2.3 1-1 2.3-2.4-.5-2 1.5-2-1.5-2.4.5-1-2.3-2.3-1 .5-2.4-1.5-2 1.5-2-.5-2.4 2.3-1 1-2.3L10 4Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></header>
 <h1>Charadas Pro Max</h1>
@@ -27,7 +27,7 @@
 </section>
 <details class="panel charades-settings" id="chSettings">
 <summary>Participantes y palabras</summary>
-<p class="secondary">Juega por equipos o individualmente, con las personas que quieras.</p><label class="ch-motion-setting"><input type="checkbox" id="chMotionSetting"> Navegar inclinando el teléfono</label><p id="chMotionStatus" class="secondary" role="status"></p><label class="ch-motion-setting"><input type="checkbox" id="chMotionSetting"> Navegar inclinando el teléfono</label><p id="chMotionStatus" class="secondary" role="status"></p>
+<p class="secondary">Juega por equipos o individualmente, con las personas que quieras.</p><label class="ch-motion-setting"><input type="checkbox" id="chMotionSetting"> Navegar inclinando el teléfono</label><p id="chMotionStatus" class="secondary" role="status"></p>
 <div class="row"><button id="chManageSettings" type="button" class="alt smallbtn">Editar participantes y puntuaciones</button><div class="col"><label for="chDuration">Segundos por turno</label><input type="number" min="10" max="600" id="chDuration" value="60"></div></div>
 <hr class="divider">
 <div class="row"><div class="col"><label for="chCategory">Categoría</label><select id="chCategory"><option value="">Todas</option><option value="Películas o series">Películas y series</option><option value="Personas o personajes">Personas y personajes</option><option value="Lugares">Lugares</option><option value="Objetos">Objetos y conceptos</option><option>Acciones</option><option>Animales</option><option>Oficios</option><option>Deportes</option></select></div>
@@ -45,11 +45,14 @@
     </div>
   </div>
   <div id="chStageNotice" role="status" hidden></div>
+  <div id="chStageCount" class="ch-stage-count" role="status" aria-live="assertive" hidden><span>Prepárense</span><strong>3</strong></div>
+  <div id="chStageFeedback" role="status" aria-live="polite" hidden></div>
   <div class="ch-stage-fit" id="chStageFit"><div id="chStageWord" aria-live="polite"></div></div>
   <div id="chStageDock">
-    <button id="chStagePrev" type="button" aria-label="Palabra anterior"></button>
+    <button id="chStagePrev" type="button" aria-label="Deshacer última acción"></button>
     <button id="chStageHit" type="button"></button>
     <button id="chStagePass" type="button" aria-label="Pasar palabra"></button>
+    <button id="chStageFinish" type="button" hidden>Terminar</button>
   </div>
 </section>
 <p class="ch-presentation-help" id="chPresentationHelp"></p>

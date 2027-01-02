@@ -14,8 +14,16 @@
   function create(callbacks){
     const el=$("chPresentation"),word=$("chStageWord"),fit=$("chStageFit"),clock=$("chStageClock"),
       dock=$("chStageDock"),motionButton=$("chStageMotion"),setting=$("chMotionSetting"),status=$("chMotionStatus");
-    if(!el||!word||!window.CharadesMotion)return null;
-    const detector=new CharadesMotion.Detector(),stageNotice=$("chStageNotice");
+    if(!el||!word||!window.CharadesMotion||!window.CharadesKeys)return null;
+    const detector=new CharadesMotion.Detector(),stageNotice=$("chStageNotice"),
+      countView=$("chStageCount"),feedbackView=$("chStageFeedback");
+    let inputReady=false,feedbackTimer=null;
+    const gestures=new CharadesKeys.Gestures(action=>{
+      if(!active||!inputReady)return;
+      if(action==="hit")callbacks.hit();
+      else if(action==="pass")callbacks.next();
+      else if(action==="undo")callbacks.previous();
+    });
     const native=window.GamesCharadesHost||null;
     const nativeMotion=()=>{try{return !!native?.hasMotion()}catch{return false}};
     const webMotion=()=>typeof window.DeviceMotionEvent!=="undefined"&&window.isSecureContext;
@@ -25,9 +33,10 @@
     if(!supported())enabled=false;
     $("chStageExit").innerHTML=svg("exit");
     motionButton.innerHTML=svg("motion");
-    $("chStagePrev").innerHTML=svg("prev")+"<span>Anterior</span>";
+    $("chStagePrev").innerHTML=svg("prev")+"<span>Deshacer</span>";
     $("chStageHit").innerHTML=svg("hit")+"<span>Acertó +1</span>";
     $("chStagePass").innerHTML="<span>Pasar</span>"+svg("next");
+    $("chStageFinish").onclick=()=>{if(active&&inputReady)callbacks.pause();};
     const updateMotionUI=(message="")=>{
       if(setting){setting.checked=enabled;setting.disabled=!supported();}
       motionButton.setAttribute("aria-pressed",String(enabled));
@@ -60,7 +69,7 @@
       if(show)hideTimer=setTimeout(()=>{if(!keyboardFocus)controls(false)},3500);
     }
     function motionSample(z){
-      if(!active||!enabled)return;
+      if(!active||!inputReady||!enabled)return;
       motionReceived=true;clearTimeout(watchTimer);stageNotice.hidden=true;
       const step=detector.sample(z,performance.now());
       if(step){step>0?callbacks.next():callbacks.previous();}
@@ -73,7 +82,7 @@
     }
     function startSensor(){
       detector.reset();motionReceived=false;
-      if(!active||!enabled)return;
+      if(!active||!inputReady||!enabled)return;
       if(usingNative){try{native.motion(true)}catch{}}else if(!webListening){
         window.addEventListener("devicemotion",webSample,{passive:true});webListening=true;
       }
@@ -93,11 +102,13 @@
         catch{enabled=false;save(false);updateMotionUI("Permiso de movimiento denegado. Usa los controles táctiles.");return;}
       }
       enabled=!!wanted;save(enabled);el.removeAttribute("data-motion-warning");
-      stopSensor();if(enabled&&active)startSensor();updateMotionUI();
+      stopSensor();if(enabled&&active&&inputReady)startSensor();updateMotionUI();
     }
     function close(){
       if(!active)return;
-      active=false;clearTimeout(hideTimer);stopSensor();observer?.disconnect();
+      active=false;inputReady=false;gestures.reset();clearTimeout(feedbackTimer);
+      el.removeAttribute("data-feedback");el.removeAttribute("data-countdown");feedbackView.hidden=true;countView.hidden=true;
+      clearTimeout(hideTimer);stopSensor();observer?.disconnect();
       el.hidden=true;document.body.classList.remove("ch-presenting");
       if(main)main.inert=previousInert;
       if(usingNative){try{native.leave()}catch{}usingNative=false;}
@@ -121,11 +132,30 @@
           try{screen.orientation?.lock?.("landscape")?.catch(()=>{})}catch{}
         }).catch(()=>{});}catch{}
       }
-      updateMotionUI();controls(true);observer?.observe(fit);fitWord();startSensor();
+      updateMotionUI();controls(inputReady);observer?.observe(fit);fitWord();if(inputReady)startSensor();
       el.focus({preventScroll:true});
     }
-    function update({text,time,previous,scored}){
+    function countdown(n){
+      inputReady=false;gestures.reset();stopSensor();
+      word.textContent="";countView.hidden=false;countView.querySelector("strong").textContent=String(n);
+      el.dataset.countdown="true";if(active)controls(false);
+    }
+    function feedback(kind){
+      if(!active||!inputReady)return;
+      clearTimeout(feedbackTimer);
+      el.dataset.feedback=kind;
+      feedbackView.textContent=kind==="hit"?"✓ Acertó +1":kind==="pass"?"Pasó":"Acción deshecha";
+      feedbackView.hidden=false;
+      feedbackTimer=setTimeout(()=>{el.removeAttribute("data-feedback");feedbackView.hidden=true;},550);
+    }
+    function update({text,time,previous,scored,complete=false}){
       if(!active)return;
+      if(!inputReady){
+        inputReady=true;countView.hidden=true;el.removeAttribute("data-countdown");
+        gestures.reset();controls(true);if(enabled)startSensor();
+      }
+      $("chStageFinish").hidden=!complete;
+      $("chStageHit").hidden=complete;$("chStagePass").hidden=complete;
       if(word.textContent!==text){word.textContent=text;fitWord();}
       clock.textContent=time;
       $("chStagePrev").disabled=!previous;$("chStageHit").disabled=!!scored;
@@ -144,21 +174,31 @@
     document.addEventListener("keydown",e=>{
       if(e.key==="Tab")keyboardFocus=true;
       if(!active||e.altKey||e.ctrlKey||e.metaKey)return;
-      const next=["ArrowRight","AudioVolumeUp","VolumeUp"].includes(e.key)||e.code==="AudioVolumeUp";
-      const prev=["ArrowLeft","AudioVolumeDown","VolumeDown"].includes(e.key)||e.code==="AudioVolumeDown";
-      if(next||prev){e.preventDefault();if(!e.repeat)(next?callbacks.next:callbacks.previous)();}
+      const volume=e.key==="AudioVolumeUp"||e.key==="VolumeUp"||e.code==="AudioVolumeUp"?"up":
+        e.key==="AudioVolumeDown"||e.key==="VolumeDown"||e.code==="AudioVolumeDown"?"down":null;
+      if(volume){e.preventDefault();if(!e.repeat&&inputReady)gestures.key(volume,true);return;}
+      if(!inputReady&&e.key!=="Escape")return;
+      const action=e.key==="ArrowRight"?callbacks.next:e.key==="ArrowLeft"?callbacks.previous:e.key==="ArrowUp"?callbacks.hit:null;
+      if(action){e.preventDefault();if(!e.repeat)action();}
       else if(e.key==="Escape"){e.preventDefault();exit();}
     });
+    document.addEventListener("keyup",e=>{
+      if(!active)return;
+      const direction=e.key==="AudioVolumeUp"||e.key==="VolumeUp"||e.code==="AudioVolumeUp"?"up":
+        e.key==="AudioVolumeDown"||e.key==="VolumeDown"||e.code==="AudioVolumeDown"?"down":null;
+      if(direction){e.preventDefault();if(inputReady)gestures.key(direction,false);}
+    });
+    window.addEventListener("blur",()=>gestures.reset());
     document.addEventListener("fullscreenchange",()=>{
       if(document.fullscreenElement===el)hadFullscreen=true;
       else if(hadFullscreen&&active&&!usingNative)exit();
     });
     window.CharadesHardware={
-      volume:direction=>{if(active)(direction>0?callbacks.next:callbacks.previous)();},
-      motion:motionSample,exit
+      key:(direction,pressed,cancelled=false)=>{if(active&&inputReady)gestures.key(direction,pressed,cancelled);},
+      cancel:()=>gestures.reset(),motion:motionSample,exit
     };
     updateMotionUI();
-    return {open,close,update};
+    return {open,close,update,countdown,feedback};
   }
   window.CharadesStage={create};
 })();
