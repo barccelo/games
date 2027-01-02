@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml', 'juegos/**', 'basta/**', 'index.html', 'styles.css', 'catalogo.js']
+    paths: ['android/**', '.github/workflows/android.yml', 'juegos/**', 'basta/**', 'index.html', 'styles.css', 'catalogo.js', 'tests/**']
 permissions:
   contents: read
 concurrency:
@@ -20,6 +20,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Probar gestos de Charadas
+        run: node --test tests/charades-motion.test.cjs
       - name: Compilar aplicación y empaquetar los juegos locales
         run: |
           set -euo pipefail

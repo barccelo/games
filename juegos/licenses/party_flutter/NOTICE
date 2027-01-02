@@ -1,0 +1,9 @@
+Charades motion control adapted from Party Flutter (Zgadula)
+https://github.com/vintage/party_flutter
+Upstream revision f1ce41376cb11d21be1151491bb314e9faa6573a
+Source: lib/ui/screens/game_play.dart, enableRotationControl
+Licensed under Apache License 2.0 (see LICENSE).
+
+Modified for Games: JavaScript motion detector with filtering, neutral
+re-arming, dwell and cooldown; tilt navigates forward/back rather than
+awarding points. No upstream artwork or word banks are included.

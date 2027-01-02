@@ -18,7 +18,8 @@
     const entries=category&&bank[category]?bank[category]:Object.values(bank).flat();
     return history.fresh(shuffle(entries));
   };
-  let words=[],position=0,duration=60,remaining=60,timer=null,endsAt=0,round=1;
+  let words=[],position=0,turnStart=0,duration=60,remaining=60,timer=null,endsAt=0,round=1,stage=null;
+  let shown=new Set(),scored=new Set();
   try{round=Math.max(1,Number(sessionStorage.getItem(turnKey))||1)}catch{}
   const persistRound=()=>{try{sessionStorage.setItem(turnKey,String(round))}catch{}};
   const counter=window.ScoreCounter.mount({
@@ -31,7 +32,8 @@
     active=counter.active().id;
     if(changed&&(timer||paused||!remaining)){
       pause();paused=false;remaining=duration;
-      if(position<words.length)position++;
+      while(position<words.length&&shown.has(position))position++;
+      turnStart=position;
       if(position>=words.length)refill();
       if(words.length)notice(ready);
     }
@@ -45,12 +47,15 @@
     $("chRound").textContent="Turno "+round;
     $("chStart").textContent=paused?"Reanudar":"Iniciar turno";
     const playable=!!timer&&remaining>0&&position<words.length;
-    $("chHit").disabled=!playable;
+    $("chHit").disabled=!playable||scored.has(position);
+    stage?.update({text:words[position]||"",time:clock(Math.ceil(remaining)),
+      previous:position>turnStart&&shown.has(position-1),scored:scored.has(position)});
     $("chPass").disabled=!playable;
     $("chStart").disabled=Boolean(timer)||remaining===0||!words.length||position>=words.length;
     $("chPause").disabled=!timer;
   }
   function pause(){
+    stage?.close();
     if(timer){remaining=Math.max(0,(endsAt-Date.now())/1000);paused=remaining>0&&position<words.length;clearInterval(timer);timer=null;}
     render();
   }
@@ -58,11 +63,23 @@
     remaining=Math.max(0,Math.ceil((endsAt-Date.now())/1000));
     CuentaSonora.tick(remaining);
     if(!remaining){pause();notice("Tiempo agotado. Pasa al siguiente participante.");}
-    else $("chClock").textContent=clock(Math.ceil(remaining));
+    else{
+      $("chClock").textContent=clock(Math.ceil(remaining));
+      stage?.update({text:words[position]||"",time:clock(Math.ceil(remaining)),
+        previous:position>turnStart&&shown.has(position-1),scored:scored.has(position)});
+    }
+  }
+  function showCurrent(){
+    while(position<words.length&&!shown.has(position)&&history.used(words[position]))position++;
+    if(position<words.length&&!shown.has(position)){shown.add(position);history.mark(words[position]);}
+  }
+  function previousWord(){
+    if(!timer||position<=turnStart||!shown.has(position-1))return;
+    if(Date.now()>=endsAt)return tick();
+    position--;render();
   }
   function nextWord(){
-    do{position++;}while(position<words.length&&history.used(words[position]));
-    if(position<words.length)history.mark(words[position]);
+    position++;showCurrent();
     if(position===words.length){
       pause();
       notice("Terminaste las "+words.length+" palabras. Pulsa Siguiente turno para continuar.");
@@ -78,7 +95,7 @@
       const key=Mazo.key(word);
       if(key&&!history.used(word)&&!seen.has(key)){seen.add(key);words.push(word);}
     }
-    custom=own?[...list]:null;position=0;paused=false;remaining=duration;render();
+    custom=own?[...list]:null;position=0;turnStart=0;shown=new Set();scored=new Set();paused=false;remaining=duration;render();
     $("chRecycle").hidden=!!words.length;
     notice(words.length?words.length+" palabras preparadas. "+ready:"No quedan palabras nuevas. Añade más, cambia de categoría o reinicia el historial.");
   }
@@ -92,25 +109,28 @@
   $("chStart").addEventListener("click",()=>{
     if(timer||remaining<=0||!words[position])return;
     if(!paused){
-      while(position<words.length&&history.used(words[position]))position++;
+      showCurrent();
       if(!words[position])refill();
       if(!words[position])return;
-      history.mark(words[position]);
+      showCurrent();
     }
     revision++;paused=false;endsAt=Date.now()+remaining*1000;CuentaSonora.start(remaining);timer=setInterval(tick,200);
+    stage?.open();
     notice(game==="invertidas"?"Indica movimientos sin decir la respuesta.":"Haz mímica sin hablar.");render();
   });
   $("chPause").addEventListener("click",()=>{if(Date.now()>=endsAt)return tick();pause();notice("Tiempo pausado.")});
   $("chHit").addEventListener("click",()=>{
     if(!timer||position>=words.length)return;
     if(Date.now()>=endsAt)return tick();
-    counter.score(1);
+    if(scored.has(position))return;
+    scored.add(position);counter.score(1);
     nextWord();
   });
   $("chPass").addEventListener("click",()=>{if(timer)Date.now()>=endsAt?tick():nextWord();});
   $("chNext").addEventListener("click",()=>{
     revision++;
-    if((timer||paused||!remaining)&&position<words.length)position++;
+    if(timer||paused||!remaining)while(position<words.length&&shown.has(position))position++;
+    turnStart=position;
     pause();paused=false;duration=int($("chDuration").value,60,10,600);remaining=duration;
     counter.next();round++;persistRound();
     if(position>=words.length)refill();
@@ -166,6 +186,17 @@
       if(words.length)notice("Se usaron palabras incluidas. Puedes seguir jugando.");
     }finally{clearTimeout(timeout);button.disabled=false;}
   });
+  if(game==="charadas"){
+    stage=window.CharadesStage?.create({
+      next:()=>{if(timer){if(Date.now()>=endsAt)tick();else nextWord();}},
+      previous:previousWord,
+      hit:()=>$("chHit").click(),
+      pause:()=>{if(timer){pause();notice("Tiempo pausado.");}}
+    })||null;
+    $("chPresentationHelp").textContent=window.GamesCharadesHost
+      ?"Al iniciar: pantalla completa horizontal. Volumen + avanza y volumen − retrocede. Toca la pantalla para ver los controles."
+      :"Al iniciar: vista de juego completa. Usa ← y → o toca la pantalla para ver los controles. El navegador puede reservar las teclas de volumen.";
+  }
   duration=int($("chDuration").value,60,10,600);remaining=duration;
   load(fromBank("").slice(0,10));
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer)$("chPause").click()});

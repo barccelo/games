@@ -81,3 +81,22 @@ Charadas consume cada propuesta al mostrarla, aunque se pase o se agote el tiemp
 Papelito reutiliza el mismo conjunto durante sus tres rondas y devuelve al recipiente los papelitos pendientes. Alphabetics conserva las letras pasadas en su recorrido. En La clave es, los dos equipos compiten por la misma clave hasta que termina la ronda. Contacto avisa antes de aceptar una palabra repetida.
 
 El historial no se sincroniza entre teléfonos. Si el navegador impide guardar datos, la protección dura mientras la página siga abierta.
+
+## Charadas Pro Max · presentación
+
+Al iniciar un turno se abre la palabra a pantalla completa. En Games para Android
+se solicita orientación horizontal y se ocultan las barras del sistema mientras
+se juega. Volumen + avanza y volumen − retrocede sin cambiar puntos. Toca la
+pantalla para mostrar **Anterior**, **Acertó +1** y **Pasar**. Un acierto no se
+puntúa dos veces al retroceder. Salir pausa el turno y restaura la orientación.
+
+La inclinación es opcional: actívala en configuración o con el icono de movimiento
+durante el turno. Baja la pantalla para avanzar y súbela para retroceder, volviendo
+a la posición vertical entre gestos. Solo se lee el sensor durante el turno.
+En la web se pueden usar las flechas del teclado y los botones táctiles; el
+navegador puede reservar las teclas de volumen o no ofrecer bloqueo horizontal
+y acceso a sensores.
+
+El detector se adaptó de [Party Flutter](https://github.com/vintage/party_flutter),
+Apache 2.0. Véanse `juegos/licenses/party_flutter/LICENSE` y `NOTICE`.
+Pruebas: `node --test tests/charades-motion.test.cjs`.

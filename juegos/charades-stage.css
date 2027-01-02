@@ -1,0 +1,55 @@
+#chPresentation[hidden]{display:none!important}
+#chPresentation{
+  position:fixed;inset:0;z-index:10000;width:100%;height:100dvh;overflow:hidden;
+  background:#10141b;color:#f4f7fa;display:grid;place-items:center;
+  font-family:system-ui,-apple-system,sans-serif;isolation:isolate;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#chPresentation:fullscreen{width:100vw;height:100dvh}
+#chPresentation .ch-stage-fit{
+  position:absolute;inset:54px 14px 74px;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;pointer-events:none;
+}
+#chStageWord{
+  width:100%;max-height:100%;text-align:center;font-weight:850;line-height:1.04;
+  letter-spacing:-.04em;overflow-wrap:anywhere;text-wrap:balance;color:#fff;
+}
+#chPresentation .ch-stage-top{
+  position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;padding:5px 10px;z-index:2;
+}
+#chStageClock{font-size:clamp(18px,3.2vh,28px);font-weight:750;font-variant-numeric:tabular-nums;color:#a7ff89}
+#chPresentation .ch-stage-tools{display:flex;align-items:center;gap:6px}
+#chPresentation button{
+  min-width:44px;min-height:44px;border:1px solid #465166;border-radius:12px;
+  background:#202938;color:#f4f7fa;font:650 15px system-ui,sans-serif;padding:8px 12px;cursor:pointer;
+}
+#chPresentation button:focus-visible{outline:3px solid #a7ff89;outline-offset:2px}
+#chPresentation button:disabled{opacity:.4;cursor:default}
+#chPresentation .ch-stage-icon{width:44px;height:44px;padding:9px;display:grid;place-items:center}
+#chPresentation .ch-stage-icon svg{width:23px;height:23px}
+#chPresentation [aria-pressed="true"]{border-color:#a7ff89;color:#a7ff89}
+#chStageDock{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:2;
+  display:flex;justify-content:center;gap:8px;max-width:calc(100% - 20px);
+  background:#10141be8;border:1px solid #374153;border-radius:16px;padding:5px;
+}
+#chStageDock button{white-space:nowrap}
+#chStageDock #chStageHit{background:#a7ff89;color:#14200d;border-color:#a7ff89}
+#chPresentation[data-controls="hidden"] #chStageDock{opacity:0;visibility:hidden;pointer-events:none}
+#chStageHint{position:absolute;left:8px;bottom:8px;font-size:11px;color:#acb6c5;pointer-events:none}
+@media(max-height:380px){
+  #chPresentation .ch-stage-fit{inset:44px 12px 62px}
+  #chPresentation .ch-stage-top{padding:2px 8px}
+  #chStageDock{bottom:4px}
+}
+@media(prefers-reduced-motion:reduce){#chPresentation *{transition:none!important}}
+.ch-motion-setting{display:flex!important;align-items:center;gap:9px;font-weight:650}
+.ch-motion-setting input{width:20px;height:20px;accent-color:#a7ff89}
+.charades-page .ch-presentation-hint{font-size:13px;color:#aab5c4;margin:8px 0}
+#chPresentation[data-controls="hidden"] .ch-stage-fit{inset:48px 12px 48px}
+#chStageNotice:not([hidden]){
+  position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:3;
+  max-width:90%;padding:6px 10px;border-radius:10px;background:#30394a;color:#fff;
+  font-size:13px;text-align:center;pointer-events:none
+}
