@@ -166,3 +166,15 @@
 .empty-stop[hidden]{display:none!important}
 .stop-confirm{width:100%}
 @media(prefers-reduced-motion:reduce){.stop-announcement{animation:none}}
+
+/* Host-guided review: the lock is an icon-only control, never a text row. */
+.reviewheadtools{display:flex;align-items:center;gap:8px;flex:none}
+#reviewLockSlot:empty{display:none}
+#reviewLockSlot{display:inline-flex}
+.review-lock{display:grid;place-content:center;width:44px;height:44px;min-height:44px;border:1px solid #d7d7dd;border-radius:12px;background:#fff;color:#686870}
+button.review-lock{cursor:pointer}
+.review-lock[data-locked="true"]{background:#e8f2ff;border-color:#b3d5ff;color:#0066d6}
+.review-lock svg{width:22px;height:22px}
+.reviewcategories .reviewcat:disabled{opacity:1;cursor:default}
+.review-next-bottom[hidden]{display:none}
+@media(max-width:360px){.reviewheadtools{gap:4px}.reviewheadtools .onlinebadge{padding:5px 7px}}

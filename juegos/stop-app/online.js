@@ -7,6 +7,40 @@ const core=StopRoomCore;
 let commandSerial=0,session=null,room=null,me=null,socket=null,connected=false,tries=0,reconnectTimer=null,manuallyClosed=false,pending=false,errorText='',entryMode='join';
 let sharedAnswers={},reviewIndex=0,answerPublishError='',reviewDialog=null,proposedLetter='',cachedOwn=null;
 let scoreInFlight=null,scoreSeq=0,scoreAckKey=null,scoreError='',scoreTimer=null,scoreAckTimer=null;
+let reviewNavInFlight=null,reviewNavWanted=null,reviewNavSeq=0,reviewNavTimer=null,reviewLockPending=null,reviewLockTimer=null;
+function resetReviewNavigation(){clearTimeout(reviewNavTimer);clearTimeout(reviewLockTimer);reviewNavInFlight=null;reviewNavWanted=null;reviewLockPending=null}
+function reviewLockIcon(locked){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="'+(locked?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 7.7-1.5')+'"/><path d="M12 14v3"/></svg>';
+}
+function revealReviewCategory(){
+  const strip=document.querySelector('.reviewcategories'),active=strip?.querySelector('.reviewcat.active');
+  if(!strip||!active)return;
+  const a=active.getBoundingClientRect(),r=strip.getBoundingClientRect();
+  if(a.left<r.left)strip.scrollLeft-=r.left-a.left+4;
+  else if(a.right>r.right)strip.scrollLeft+=a.right-r.right+4;
+}
+function flushReviewNavigation(){
+  if(reviewNavInFlight||reviewNavWanted===null||!connected||!host()||room?.phase!=='review'||!room.reviewLocked||socket?.readyState!==WebSocket.OPEN)return;
+  if(reviewNavWanted===room.reviewIndex){reviewNavWanted=null;return}
+  const seq=++reviewNavSeq;reviewNavInFlight={seq,round:room.round,index:reviewNavWanted};
+  socket.send(JSON.stringify({type:'reviewNavigate',round:room.round,seq,index:reviewNavWanted}));
+  clearTimeout(reviewNavTimer);reviewNavTimer=setTimeout(()=>{if(reviewNavInFlight?.seq===seq&&socket?.readyState===WebSocket.OPEN)socket.close()},7000);
+}
+function goReviewCategory(index){
+  if(!room||room.phase!=='review'||!Number.isInteger(index)||index<0||index>=room.cats.length||index===reviewIndex||reviewLockPending!==null)return;
+  if(room.reviewLocked&&!host())return;
+  if(reviewDialog!==null)closeMenu();
+  reviewIndex=index;updateReviewOnline();revealReviewCategory();
+  if(room.reviewLocked){reviewNavWanted=index;flushReviewNavigation();updateReviewOnline()}
+}
+function toggleReviewLock(){
+  if(!host()||room?.phase!=='review'||room.protocol<6||reviewNavInFlight||reviewNavWanted!==null||reviewLockPending!==null)return;
+  const locked=!room.reviewLocked;
+  if(!command('reviewLock',{locked,index:reviewIndex}))return;
+  reviewLockPending=locked;clearTimeout(reviewLockTimer);
+  reviewLockTimer=setTimeout(()=>{reviewLockPending=null;if(state.screen==='review')updateReviewOnline()},5200);
+  updateReviewOnline();
+}
 const params=new URLSearchParams(location.search),inviteOnly=params.has('room');
 const queryRoom=(params.get('room')||'').toUpperCase();
 if(!inviteOnly&&params.get('host')==='1')entryMode='create';
@@ -57,12 +91,29 @@ function entry(){
 function connect(){
   if(!session||manuallyClosed)return;
   clearTimeout(reconnectTimer);if(socket){socket.onclose=null;socket.close()}
-  connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);renderOnline();
+  connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;scoreError='';resetReviewNavigation();clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);renderOnline();
   const ws=new WebSocket(endpoint+session.code);socket=ws;
-  ws.onopen=()=>{if(ws!==socket)return;ws.send(JSON.stringify({type:session.joined?'resumeConnection':session.mode==='create'?'create':'join',protocol:5,name:session.name,token:session.token,cats:session.cats,...(session.mode==='create'&&!session.joined?{deviceToken:deviceToken()}:{})}))};
+  ws.onopen=()=>{if(ws!==socket)return;ws.send(JSON.stringify({type:session.joined?'resumeConnection':session.mode==='create'?'create':'join',protocol:6,name:session.name,token:session.token,cats:session.cats,...(session.mode==='create'&&!session.joined?{deviceToken:deviceToken()}:{})}))};
   ws.onmessage=e=>{if(ws!==socket)return;let m;try{m=JSON.parse(e.data)}catch{return}
     if(m.type==='welcome'){connected=true;pending=false;tries=0;errorText='';me=m.id;session.joined=true;remember();scoreAckKey=JSON.stringify(m.state.scoreDetails?.[me]??null);applyRoom(m.state,true)}
     else if(m.type==='state'){pending=false;applyRoom(m.state,false)}
+    else if(m.type==='reviewNavAck'){
+      if(reviewNavInFlight?.seq===m.seq&&reviewNavInFlight.round===m.round){
+        clearTimeout(reviewNavTimer);reviewNavInFlight=null;
+        if(room?.round===m.round&&room.phase==='review'&&room.reviewLocked){
+          room.reviewIndex=m.index;
+          if(reviewNavWanted===m.index)reviewNavWanted=null;
+          flushReviewNavigation();updateReviewOnline();
+        }
+      }
+    }
+    else if(m.type==='reviewNavError'){
+      if(reviewNavInFlight?.seq===m.seq&&reviewNavInFlight.round===m.round){
+        clearTimeout(reviewNavTimer);reviewNavInFlight=null;reviewNavWanted=null;
+        if(room?.phase==='review'&&room.reviewLocked){reviewIndex=room.reviewIndex;updateReviewOnline();revealReviewCategory()}
+        toast(m.message);
+      }
+    }
     else if(m.type==='scoreAck'){
       if(scoreInFlight&&scoreInFlight.seq===m.seq&&scoreInFlight.round===m.round){
         clearTimeout(scoreAckTimer);scoreAckKey=scoreInFlight.key;scoreInFlight=null;scoreError='';
@@ -73,12 +124,12 @@ function connect(){
       if(scoreInFlight&&scoreInFlight.seq===m.seq){clearTimeout(scoreAckTimer);scoreInFlight=null;scoreError=m.message;toast(m.message);if(state.screen==='review')updateReviewOnline()}
     }
     else if(m.type==='answers'){if(room?.round===m.round&&room.phase==='review'){sharedAnswers[m.id]=m.data;if(state.screen==='review')updateReviewOnline()}}
-    else if(m.type==='error'){pending=false;errorText=m.message;if(!connected){if(session?.mode==='create'&&/no está activado/i.test(m.message))del(deviceKey);endSession(m.message);return}
+    else if(m.type==='error'){pending=false;errorText=m.message;if(reviewLockPending!==null){clearTimeout(reviewLockTimer);reviewLockPending=null;}if(!connected){if(session?.mode==='create'&&/no está activado/i.test(m.message))del(deviceKey);endSession(m.message);return}
       if(/respuestas|dibujo|categorías/i.test(m.message)&&room?.phase==='review')answerPublishError=m.message;
       toast(m.message);if(state.screen==='review')updateReviewOnline();else renderOnline()}
     else if(['closed','left','replaced'].includes(m.type))endSession(m.type==='closed'?'La sala se cerró.':m.type==='replaced'?'La sesión se abrió en otra pestaña.':'Saliste de la sala.',m.type==='replaced');
   };
-  ws.onclose=()=>{if(ws!==socket||manuallyClosed||!session)return;connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);finishStroke();draftSave();renderOnline();if(tries<6){const delay=Math.min(1000*2**tries++,30000);reconnectTimer=setTimeout(connect,delay)}};
+  ws.onclose=()=>{if(ws!==socket||manuallyClosed||!session)return;connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;resetReviewNavigation();clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);finishStroke();draftSave();renderOnline();if(tries<6){const delay=Math.min(1000*2**tries++,30000);reconnectTimer=setTimeout(connect,delay)}};
 }
 function applyRoom(next,force){
   if(room&&!force&&next.rev<=room.rev)return;
@@ -88,6 +139,17 @@ function applyRoom(next,force){
   if(['lobby','between'].includes(room.phase)&&(!prior||prior.phase!==room.phase))proposedLetter=room.nextLetter||'A';
   if(!prior||prior.round!==room.round||(prior.phase==='review'&&room.phase!=='review')){sharedAnswers={};answerPublishError='';reviewIndex=0;reviewDialog=null;cachedOwn=null;scoreInFlight=null;scoreAckKey=JSON.stringify(next.scoreDetails?.[me]??null);scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer)}
   if(prior?.phase!=='review'&&room.phase==='review'){cachedOwn=null;scoreAckKey=JSON.stringify(room.scoreDetails?.[me]??null);scoreError=''}
+  if(room.phase!=='review'||(prior&&prior.round!==room.round)){resetReviewNavigation()}
+  if(room.phase==='review'){
+    if(reviewLockPending!==null&&room.reviewLocked===reviewLockPending){clearTimeout(reviewLockTimer);reviewLockPending=null}
+    if(force||prior?.phase!=='review'||prior?.round!==room.round){
+      resetReviewNavigation();reviewIndex=room.reviewLocked?room.reviewIndex:0;
+    }else if(room.reviewLocked&&(!host()||(!reviewNavInFlight&&reviewNavWanted===null))){
+      const target=room.reviewIndex;
+      if(reviewIndex!==target){if(reviewDialog!==null)closeMenu();reviewIndex=target;requestAnimationFrame(revealReviewCategory)}
+    }
+    if(!room.reviewLocked&&prior?.reviewLocked){clearTimeout(reviewNavTimer);reviewNavInFlight=null;reviewNavWanted=null}
+  }
   if(room.round&&state.onlineRound!==room.round){
     const d=read(draftKey());state.onlineRound=room.round;
     state.current=d?.round===room.round?d.current:{letter:room.letter,cats:[...room.cats],answers:room.cats.map(()=>[]),sizes:room.cats.map(()=>null),scores:room.cats.map(()=>null)};
@@ -124,7 +186,7 @@ function command(type,more={}){
 function endSession(message,preserve=false){
   manuallyClosed=true;clearTimeout(reconnectTimer);if(socket){socket.onclose=null;socket.close();socket=null}
   clearTimeout(announcementTimer);el('stopAnnouncement')?.remove();announcedStop='';
-  if(session&&!preserve){del(draftKey());del(sessionKey)}session=null;room=null;me=null;connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);state.current=null;state.onlineRound=0;sharedAnswers={};errorText=message;entry();
+  if(session&&!preserve){del(draftKey());del(sessionKey)}session=null;room=null;me=null;connected=false;pending=false;scoreInFlight=null;scoreAckKey=null;scoreError='';clearTimeout(scoreTimer);clearTimeout(scoreAckTimer);state.current=null;state.onlineRound=0;sharedAnswers={};resetReviewNavigation();errorText=message;entry();
 }
 function leaveRoom(){if(!session)return;if(!confirm(host()?'¿Cerrar la sala para todos?':'¿Salir de esta sala?'))return;if(connected)command(host()?'close':'leave');else endSession('Saliste de la sala.')}
 async function shareRoom(){const url=roomLink();if(navigator.share){try{await navigator.share({title:'STOP',text:'Únete a mi sala de STOP. Código: '+session.code,url});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('Enlace copiado')}catch{prompt('Copia el enlace de la sala',url)}}
@@ -226,13 +288,13 @@ function reviewOnline(){
   if(remote)for(let i=0;i<room.cats.length;i++)if(state.current.scores[i]==null&&[0,50,100].includes(remote[i]))state.current.scores[i]=remote[i];
   for(const i of emptyAnswers(state.current))if(state.current.scores[i]===null)state.current.scores[i]=0;
   reviewIndex=Math.max(0,Math.min(reviewIndex,room.cats.length-1));draftSave();
-  app.innerHTML='<section class="review online-review live-review"><div class="reviewtop"><div><h1>Puntuar ronda '+room.round+'</h1><div class="eyebrow">Letra '+esc(room.letter)+' · Puntuación en vivo</div></div><span class="onlinebadge">En línea</span></div>'+
+  app.innerHTML='<section class="review online-review live-review"><div class="reviewtop"><div><h1>Puntuar ronda '+room.round+'</h1><div class="eyebrow">Letra '+esc(room.letter)+' · Puntuación en vivo</div></div><div class="reviewheadtools"><span class="onlinebadge">En línea</span><span id="reviewLockSlot"></span></div></div>'+
     '<nav class="reviewcategories" aria-label="Categorías de la ronda"></nav><div id="reviewContent"></div>'+
     '<div class="liveactions"><div class="livecontrols"><div class="livescorehead"><div><strong>Tu puntuación</strong><span id="myScoreHint" class="eyebrow"></span></div><span id="myCurrentScore"></span></div><div class="scorebuttons" role="group" aria-label="Puntuar tu respuesta" id="myScoreButtons"></div></div>'+
     '<div class="onlineReviewPanel"><div id="onlineReviewStatus" role="status"></div><button id="retryScores" class="textaction" hidden>Reintentar sincronización</button>'+
     '<button id="nextReviewBottom" class="review-next-bottom">Siguiente categoría'+icon('right')+'</button>'+
     (host()?'<div class="onlinepair"><button id="resumeReview" class="secondary">Reanudar</button><button id="finishRound" class="primary">Cerrar ronda</button></div>':'')+'</div></div></section>';
-  bind('nextReviewBottom',()=>{if(reviewIndex<room.cats.length-1){reviewIndex++;updateReviewOnline();document.querySelector('.reviewcat.active')?.scrollIntoView({block:'nearest',inline:'nearest'});window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}});
+  bind('nextReviewBottom',()=>{if(reviewIndex<room.cats.length-1&&(!room.reviewLocked||host())){goReviewCategory(reviewIndex+1);window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
   bind('resumeReview',()=>{if(confirm('¿Reanudar la misma letra? Se conservarán las respuestas y se anularán los puntos provisionales.'))command('resume')});
   bind('finishRound',()=>{const all=room.players.every(p=>Object.hasOwn(room.scores,p.id));if(all||confirm('Faltan puntuaciones. ¿Cerrar y asignar 0 a quienes no terminaron?'))command('finish',{force:!all})});
   bind('retryScores',()=>{scoreError='';scoreAckKey=null;updateReviewOnline()});
@@ -241,21 +303,32 @@ function reviewOnline(){
 function updateReviewOnline(){
   if(state.screen!=='review'||!el('reviewContent')||!state.current)return;
   const c=reviewIndex,answers=allAnswers(),score=state.current.scores[c],content=el('reviewContent');
+  const restricted=!!room.reviewLocked&&!host(),navBusy=reviewLockPending!==null;
+  const slot=el('reviewLockSlot');
+  if(slot&&room.protocol>=6){
+    const locked=!!room.reviewLocked,label=host()?(locked?'Desbloquear navegación':'Bloquear navegación al anfitrión'):(locked?'Navegación guiada por el anfitrión':'Navegación libre');
+    // Keep the same control across score updates so keyboard focus is not lost.
+    if(!slot.firstElementChild)slot.innerHTML=host()?'<button type="button" id="reviewLock" class="review-lock"></button>':'<span class="review-lock" role="img"></span>';
+    const lock=slot.firstElementChild;
+    if(lock.dataset.locked!==String(locked)){lock.innerHTML=reviewLockIcon(locked);lock.dataset.locked=String(locked)}
+    lock.title=label;lock.setAttribute('aria-label',label);
+    if(host()){lock.setAttribute('aria-pressed',String(locked));lock.disabled=navBusy||!!reviewNavInFlight||reviewNavWanted!==null;lock.onclick=toggleReviewLock}
+  }
   const strip=document.querySelector('.reviewcategories'),left=strip.scrollLeft;
-  strip.innerHTML=room.cats.map((name,i)=>'<button class="reviewcat '+(i===c?'active':'')+'" data-review-cat="'+i+'" aria-current="'+(i===c?'step':'false')+'"><span>'+esc(name)+'</span>'+(state.current.scores[i]!==null?'<small class="score-'+scoreClass(state.current.scores[i])+'">'+state.current.scores[i]+'</small>':'')+'</button>').join('');
+  strip.innerHTML=room.cats.map((name,i)=>'<button class="reviewcat '+(i===c?'active':'')+'" data-review-cat="'+i+'" aria-current="'+(i===c?'step':'false')+'" '+(restricted||navBusy?'disabled':'')+'><span>'+esc(name)+'</span>'+(state.current.scores[i]!==null?'<small class="score-'+scoreClass(state.current.scores[i])+'">'+state.current.scores[i]+'</small>':'')+'</button>').join('');
   strip.scrollLeft=left;
-  strip.querySelectorAll('[data-review-cat]').forEach(b=>b.onclick=()=>{reviewIndex=+b.dataset.reviewCat;updateReviewOnline();document.querySelector('.reviewcat.active')?.scrollIntoView({block:'nearest',inline:'nearest'})});
+  strip.querySelectorAll('[data-review-cat]').forEach(b=>b.onclick=()=>goReviewCategory(+b.dataset.reviewCat));
   const focused=content.contains(document.activeElement)?document.activeElement?.dataset?.player:null;
-  content.innerHTML='<div class="review-category-head"><button id="catPrev" class="icon" aria-label="Categoría anterior" '+(c===0?'disabled':'')+'>'+icon('left')+'</button><div><h2>'+esc(room.cats[c])+'</h2><span class="eyebrow">'+(c+1)+' de '+room.cats.length+' · Respuestas en vivo</span></div><button id="catNext" class="icon" aria-label="Categoría siguiente" '+(c===room.cats.length-1?'disabled':'')+'>'+icon('right')+'</button></div>'+
+  content.innerHTML='<div class="review-category-head"><button id="catPrev" class="icon" aria-label="Categoría anterior" '+(c===0||restricted||navBusy?'disabled':'')+'>'+icon('left')+'</button><div><h2>'+esc(room.cats[c])+'</h2><span class="eyebrow">'+(c+1)+' de '+room.cats.length+' · Respuestas en vivo</span></div><button id="catNext" class="icon" aria-label="Categoría siguiente" '+(c===room.cats.length-1||restricted||navBusy?'disabled':'')+'>'+icon('right')+'</button></div>'+
     '<div class="livecards" data-count="'+room.players.length+'" data-density="'+(room.players.length<=4?'normal':room.players.length<=8?'compact':'dense')+'">'+room.players.map(p=>{
       const a=answers[p.id],v=p.id===me?score:room.scoreDetails?.[p.id]?.[c];
       return '<button class="livecard live-'+scoreClass(v)+(p.id===me?' is-mine':'')+'" data-player="'+esc(p.id)+'" aria-label="'+esc(p.name)+' · '+scoreLabel(v)+'. Ver respuesta"><span class="livecardhead"><span class="livecardname">'+esc(p.name)+(p.id===me?' · Tú':'')+'</span>'+scoreTag(v)+'</span><span class="livepreview">'+answerMarkup(a,c)+'</span></button>';
     }).join('')+'</div>';
   if(focused)content.querySelector('[data-player="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
-  bind('catPrev',()=>{if(reviewIndex>0){reviewIndex--;updateReviewOnline()}});
-  bind('catNext',()=>{if(reviewIndex<room.cats.length-1){reviewIndex++;updateReviewOnline()}});
+  bind('catPrev',()=>goReviewCategory(reviewIndex-1));
+  bind('catNext',()=>goReviewCategory(reviewIndex+1));
   content.querySelectorAll('[data-player]').forEach(b=>b.onclick=()=>showPlayerDetail(b.dataset.player));
-  const next=el('nextReviewBottom');next.disabled=c===room.cats.length-1;next.innerHTML=(next.disabled?'Última categoría':'Siguiente categoría')+icon('right');
+  const next=el('nextReviewBottom');next.disabled=c===room.cats.length-1||restricted||navBusy;next.hidden=restricted;next.innerHTML=(next.disabled?'Última categoría':'Siguiente categoría')+icon('right');
   el('myScoreHint').textContent=room.cats[c]+' · Se guarda al tocar';
   el('myCurrentScore').innerHTML=scoreTag(score);
   const buttons=el('myScoreButtons');buttons.innerHTML=scoreButtons(score,!core.hasAnswer(answers[me]?.[c]));
