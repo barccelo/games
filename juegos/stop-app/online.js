@@ -108,9 +108,13 @@ save=function(){draftSave();updateWritingTools()};
 const gameRender=render,gameMenu=openMenu,gameCloseMenu=closeMenu;
 closeMenu=function(){reviewDialog=null;gameCloseMenu()};
 function resetScreen(){finishStroke();closeMenu();if(observer)observer.disconnect();canvas=null;ctx=null;activeStroke=null;activePointer=null;document.body.classList.remove('is-writing')}
-function page(inner){
+function page(inner,heading=''){
   resetScreen();state.screen='online-room';
-  app.innerHTML='<div class="page onlinepage"><div class="top">'+(inviteOnly?'<span class="eyebrow">Invitación a sala</span>':'<a href="index.html" id="offlineBack">'+icon('back')+' STOP local</a>')+'<span class="onlinebadge">En línea</span></div>'+inner+'</div>';
+  const back='<a href="index.html" id="offlineBack" aria-label="Volver a STOP local" title="Volver a STOP local">'+icon('back')+(heading?'':'<span>STOP local</span>')+'</a>';
+  // The entry title already says “en línea”; do not repeat it in a badge.
+  const header=heading?'<header class="online-entry-head">'+(!inviteOnly?back:'')+'<h1>'+esc(heading)+'</h1></header>':
+    (inviteOnly?'':'<div class="top online-back-row">'+back+'</div>');
+  app.innerHTML='<div class="page onlinepage">'+header+inner+'</div>';
   bind('offlineBack',e=>{if(session){e.preventDefault();leaveRoom()}});
 }
 const deviceKey='stop-host-device-v1';
@@ -119,12 +123,12 @@ try{sessionStorage.removeItem('stop-host-key')}catch{}
 function entry(){
   const initialName=read('stop-online-name')||'',creating=!inviteOnly&&entryMode==='create',badInvite=inviteOnly&&!validCode(queryRoom);
   if(inviteOnly)entryMode='join';
-  page('<h1>'+(inviteOnly?'Entrar a STOP':'STOP en línea')+'</h1><p>'+(inviteOnly?'Únete a la sala de esta invitación.':'Una sala, la misma letra y las mismas rondas.')+'</p>'+
+  page('<p>'+(inviteOnly?'Únete a la sala de esta invitación.':'Una sala, la misma letra y las mismas rondas.')+'</p>'+
     (inviteOnly?'':'<div class="segment"><button id="modeJoin" class="'+(!creating?'active':'')+'">Unirse a una sala</button><button id="modeCreate" class="'+(creating?'active':'')+'">Crear sala</button></div>')+
     '<form id="entryForm"><label for="playerName">Tu nombre</label><input id="playerName" required maxlength="24" autocomplete="nickname" placeholder="Nombre" value="'+esc(initialName)+'">'+
     (creating?(!deviceToken()?'<p class="hostactivationnote">Este navegador o app aún no está activado como anfitrión. Abre tu enlace privado de activación una sola vez.</p>':'<p class="hostactivated">Anfitrión activado en este dispositivo.</p>')+'<label for="catInput">Categorías (una por línea)</label><textarea id="catInput" maxlength="720">'+esc(defaultCats.join('\n'))+'</textarea>':
       '<label for="codeInput">Código de sala</label><input id="codeInput" required maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="8 caracteres" value="'+esc(validCode(queryRoom)?queryRoom:'')+'" '+(inviteOnly?'readonly':'')+'>')+
-    '<div class="actions"><button class="primary" type="submit" '+(badInvite||(creating&&!deviceToken())?'disabled':'')+'>'+(creating?'Crear sala':'Entrar')+'</button></div></form><p id="entryError" class="onlineerror" role="alert">'+esc(badInvite?'La invitación no contiene un código válido. Pide un enlace nuevo.':errorText)+'</p><p class="footnote">Hasta 20 participantes · Los dibujos solo se comparten al abrir la revisión.</p>');
+    '<div class="actions"><button class="primary" type="submit" '+(badInvite||(creating&&!deviceToken())?'disabled':'')+'>'+(creating?'Crear sala':'Entrar')+'</button></div></form><p id="entryError" class="onlineerror" role="alert">'+esc(badInvite?'La invitación no contiene un código válido. Pide un enlace nuevo.':errorText)+'</p><p class="footnote">Hasta 20 participantes · Los dibujos solo se comparten al abrir la revisión.</p>',inviteOnly?'Entrar a STOP':'STOP en línea');
   bind('modeJoin',()=>{entryMode='join';errorText='';entry()});bind('modeCreate',()=>{if(!inviteOnly){entryMode='create';errorText='';entry()}});
   el('entryForm').onsubmit=e=>{e.preventDefault();const name=el('playerName').value.trim();if(!name||badInvite||(creating&&!deviceToken()))return;
     const mode=creating?'create':'join',code=creating?makeCode():el('codeInput').value.trim().toUpperCase();

@@ -184,3 +184,12 @@ button.review-lock{cursor:pointer}
 .live-review #reviewContent{flex:1 0 auto;touch-action:pan-y pinch-zoom}
 .live-review .reviewtop{touch-action:pan-y pinch-zoom}
 body.review-swiping{user-select:none;-webkit-user-select:none}
+
+/* One compact title and one back affordance; the online badge was redundant. */
+.online-entry-head{display:flex;align-items:center;gap:12px;margin:0 0 8px;min-width:0}
+.online-entry-head h1{margin:0;line-height:1.15;letter-spacing:-.045em;min-width:0}
+.online-entry-head #offlineBack{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid #d7e5f5;border-radius:13px;background:#e8f2ff;color:#0066d6;text-decoration:none}
+.online-entry-head #offlineBack:focus-visible,.online-back-row #offlineBack:focus-visible{outline:3px solid #89bcff;outline-offset:2px}
+.onlinepage .online-back-row{justify-content:flex-start;margin-bottom:16px}
+.online-back-row #offlineBack{gap:8px;font-size:14px;font-weight:600}
+.online-entry-head+p{margin-top:8px}

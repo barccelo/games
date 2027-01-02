@@ -1,12 +1,15 @@
 'use strict';
 const app=document.querySelector('#app'),overlay=document.querySelector('#overlay');
-const presetGroups=[{id:'normal',name:'Normal',cats:['Nombre','Apellido','Cosa','Color','Fruta','Ciudad o país','Parte del cuerpo','Deporte','Animal','Comida','Profesión','Marca','Película','Flor']},{id:'alizabeth',name:'Alizabeth',cats:['Nombre de mujer','Nombre de hombre','Apellido','Cosa','Color','Animal','Fruta / Vegetal','Raza de perro','Profesiones','Electrodomésticos','Marcas','Artistas','Películas / Series','Enfermedades']}];
+const presetGroups=[{id:'normal',name:'Normal',cats:['Nombre','Apellido','Cosa','Color','Fruta o vegetal','Ciudad, país o estado','Parte del cuerpo','Deporte','Animal','Comida','Profesión u oficio','Marca','Película o serie','Flor o planta']},{id:'alizabeth',name:'Alizabeth',cats:['Nombre de mujer','Nombre de hombre','Apellido','Cosa','Color','Animal','Fruta / Vegetal','Raza de perro','Profesiones','Electrodomésticos','Marcas','Artistas','Películas / Series','Enfermedades']}];
 const presets=[...new Set(presetGroups.flatMap(g=>g.cats))];
-let state={screen:'setup',cats:['Nombre','Apellido','Cosa','Color','Fruta','Ciudad o país','Animal'],rounds:[],current:null,index:0};
+let state={screen:'setup',cats:['Nombre','Apellido','Cosa','Color','Fruta o vegetal','Ciudad, país o estado','Animal'],rounds:[],current:null,index:0};
 try{const old=JSON.parse(localStorage.getItem('stop-hand-v1'));if(old&&Array.isArray(old.cats)&&old.cats.length&&Array.isArray(old.rounds)){state=old;if(state.screen==='score')state.screen='review';if(state.screen==='play'&&!state.current)state.screen='ready'}}catch{}
 state.openPresetGroups={normal:false,alizabeth:false};
 const correctedNames={'Fruta/vegetal':'Fruta / Vegetal','Películas / series':'Películas / Series'};
 state.cats=state.cats.map(c=>correctedNames[c]||c);for(const r of [...state.rounds,...(state.current?[state.current]:[])])if(r.cats)r.cats=r.cats.map(c=>correctedNames[c]||c);
+// Rename general presets for future games, without rewriting past or active rounds.
+const generalNames={'Fruta':'Fruta o vegetal','Ciudad o país':'Ciudad, país o estado','Profesión':'Profesión u oficio','Película':'Película o serie','Flor':'Flor o planta'};
+state.cats=state.cats.map(c=>Object.prototype.hasOwnProperty.call(generalNames,c)&&!state.cats.includes(generalNames[c])?generalNames[c]:c);
 let reviewMode='overview',reviewRound=-1,observer=null,canvas=null,ctx=null,activeStroke=null,activePointer=null,menuOpen=false,toastTimer;
 const paths={plus:'M12 5v14M5 12h14',check:'m5 12 4 4L19 6',x:'m6 6 12 12M18 6 6 18',left:'m14 6-6 6 6 6',right:'m10 6 6 6-6 6',undo:'M8 5 3 10l5 5M3 10h11a5 5 0 0 1 0 10',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7',shuffle:'m17 3 4 4-4 4M3 7h3c5 0 7 10 12 10h3M17 13l4 4-4 4M3 17h3c2 0 3-2 5-5M14 9c1-1 2-2 4-2h3',expand:'M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',back:'m12 5-7 7 7 7M5 12h15'};
 function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.plus}"/></svg>`}
